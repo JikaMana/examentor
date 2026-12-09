@@ -4,12 +4,12 @@ Node.js + Express + MongoDB Atlas + Cloudinary. Deploy this folder as its own re
 
 ## 1. Accounts you create (all have free plans)
 
-| Service | What for | What you copy into `.env` |
-|---|---|---|
-| **MongoDB Atlas** | database | `MONGODB_URI` (Connect > Drivers). Add a database name, e.g. `/examentor`. Under *Network Access* allow `0.0.0.0/0` (hosts have changing IPs; the password protects it). |
-| **Cloudinary** | photos and screenshots | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (Settings > API Keys) |
-| **Resend** | emails (invites, reports, reminders) | `RESEND_API_KEY`. Verify your domain (burhantutors.com) in Resend, then set `EMAIL_FROM=ExaMentor <reports@burhantutors.com>`. Without a verified domain Resend only delivers to your own address. |
-| Anthropic (optional) | more accurate screenshot reading | `ANTHROPIC_API_KEY` |
+| Service              | What for                             | What you copy into `.env`                                                                                                                                                                          |
+| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MongoDB Atlas**    | database                             | `MONGODB_URI` (Connect > Drivers). Add a database name, e.g. `/examentor`. Under _Network Access_ allow `0.0.0.0/0` (hosts have changing IPs; the password protects it).                           |
+| **Cloudinary**       | photos and screenshots               | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (Settings > API Keys)                                                                                                       |
+| **Resend**           | emails (invites, reports, reminders) | `RESEND_API_KEY`. Verify your domain (burhantutors.com) in Resend, then set `EMAIL_FROM=ExaMentor <reports@burhantutors.com>`. Without a verified domain Resend only delivers to your own address. |
+| Anthropic (optional) | more accurate screenshot reading     | `ANTHROPIC_API_KEY`                                                                                                                                                                                |
 
 Also set `JWT_SECRET` (long random string, see `.env.example`), `CLIENT_URL` (your Netlify address), and `ADMIN_EMAIL` / `ADMIN_PASSWORD` for the first admin.
 
@@ -17,7 +17,7 @@ Also set `JWT_SECRET` (long random string, see `.env.example`), `CLIENT_URL` (yo
 
     cp .env.example .env     # fill it in
     npm install
-    npm start                # http://localhost:4000, check /health
+    npm start                # http://localhost:4000, check /healthz
 
 On first start it creates the settings and the admin account. Sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, then change the password under Account.
 
@@ -26,17 +26,18 @@ On first start it creates the settings and the admin account. Sign in with `ADMI
 1. Push this folder to GitHub as its own repo.
 2. Render > New > Web Service > pick the repo. Build `npm install`, start `npm start` (or use `render.yaml`).
 3. Add every variable from `.env.example` in the Environment tab. Set `CLIENT_URL` to your Netlify URL.
-4. Free Render services sleep when idle. The scheduler needs the API awake, so use the included GitHub Action: in the repo's *Settings > Secrets and variables > Actions* add `API_URL` (your Render URL) and `CRON_SECRET` (same value as in Render). It pings the API every 15 minutes, which also keeps it awake.
-5. Open `https://YOUR-API/health`. It should show `"db":true`, `"storage":"cloudinary"`, `"email":"resend"`.
+4. Free Render services sleep when idle. The scheduler needs the API awake, so use the included GitHub Action: in the repo's _Settings > Secrets and variables > Actions_ add `API_URL` (your Render URL) and `CRON_SECRET` (same value as in Render). It pings the API every 15 minutes, which also keeps it awake.
+5. Open `https://YOUR-API/healthz`. It should show `"db":true`, `"storage":"cloudinary"`, `"email":"resend"`.
 
 ## What the server does on its own
 
 Every 15 minutes (and when the GitHub Action calls `/api/cron/run`):
+
 - **Weekly reports** are emailed to the parent once every class, assignment and test deadline of that week has passed and attendance is marked. If assignments are still waiting for grades it waits up to 48 hours, then sends anyway.
 - **Monthly reports** are emailed after week 4 of the month and the second mock deadline.
 - **Student reminders** for assignments and tests due within 24 hours (one email per day).
 - **Tutor reminders** for classes with no attendance after 30 minutes, again after 24 hours, plus a daily digest to the admin.
-Each email is recorded so nothing is sent twice. Failed sends are retried up to 5 times. Admins can also resend from the Reports page.
+  Each email is recorded so nothing is sent twice. Failed sends are retried up to 5 times. Admins can also resend from the Reports page.
 
 ## CBT screenshot reading
 
