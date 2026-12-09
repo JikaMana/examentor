@@ -40,7 +40,7 @@ if (config.env !== "test")
   app.use(morgan(config.env === "production" ? "combined" : "dev"));
 app.use(express.json({ limit: "1mb" }));
 
-app.get("/health", (_req, res) =>
+app.get("/healthz", (_req, res) =>
   res.json({
     ok: true,
     db: mongoose.connection.readyState === 1,
