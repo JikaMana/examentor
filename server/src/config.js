@@ -28,9 +28,11 @@ export const config = {
       (process.env.NODE_ENV === "production" ? "production" : "development"),
     folderMode: (process.env.CLOUDINARY_FOLDER_MODE || "dynamic").toLowerCase(),
   },
+
   email: {
     resendKey: process.env.RESEND_API_KEY || "",
     from: process.env.EMAIL_FROM || "ExaMentor <onboarding@resend.dev>",
+    replyTo: process.env.EMAIL_REPLY_TO || "",
     smtp: {
       host: process.env.SMTP_HOST || "",
       port: Number(process.env.SMTP_PORT || 587),
