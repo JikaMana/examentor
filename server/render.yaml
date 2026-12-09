@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: examentor-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Africa/Lagos
+      # Add the secrets from .env.example in the Render dashboard (Environment tab).

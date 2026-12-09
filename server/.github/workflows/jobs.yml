@@ -1,0 +1,17 @@
+# Free scheduler: wakes the API every 15 minutes so weekly/monthly reports and reminders go out
+# even when a free host puts the server to sleep.
+# In GitHub: Settings > Secrets and variables > Actions > add  API_URL  (https://your-api.onrender.com)  and  CRON_SECRET.
+name: ExaMentor scheduled jobs
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the jobs endpoint
+        run: |
+          curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 20 \
+            -X POST "${{ secrets.API_URL }}/api/cron/run" \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}"
