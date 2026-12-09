@@ -85,9 +85,20 @@ app.post("/api/cron/run", async (req, res, next) => {
     if (
       !config.cronSecret ||
       req.headers["x-cron-secret"] !== config.cronSecret
-    )
+    ) {
       return res.status(401).json({ error: "Unauthorised" });
-    res.json(await runJobs());
+    }
+
+    const result = await runJobs();
+
+    res.json({
+      ok: true,
+      skipped: result.skipped || false,
+      message: result.skipped
+        ? "A scheduled job is already running."
+        : "Scheduled jobs completed successfully.",
+      timestamp: new Date().toISOString(),
+    });
   } catch (e) {
     next(e);
   }
