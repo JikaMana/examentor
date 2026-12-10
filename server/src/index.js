@@ -78,6 +78,16 @@ app.use(
     message: { error: "Too many requests. Try again later." },
   }),
 );
+app.use(
+  "/api/auth/register",
+  rateLimit({
+    windowMs: 60 * 60e3,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: "Too many registration attempts. Try again later." },
+  }),
+);
 
 // Called by an outside scheduler when the host sleeps (see .env.example)
 app.post("/api/cron/run", async (req, res, next) => {

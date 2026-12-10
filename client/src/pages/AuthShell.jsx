@@ -1,8 +1,11 @@
-export function AuthShell({ headline, text, children }) {
+export function AuthShell({ headline, text, children, className = "" }) {
   return (
-    <div className="auth">
+    <div className={`auth ${className}`}>
       <div className="art">
-        <img src="/logo-dark.png" alt="Burhan Tutors" />
+        <img
+          src="/logo-dark.png"
+          alt="Burhan Tutors"
+        />
         <div className="stack">
           <h1>{headline}</h1>
           <p>{text}</p>
@@ -11,5 +14,5 @@ export function AuthShell({ headline, text, children }) {
       </div>
       <div className="form">{children}</div>
     </div>
-  )
+  );
 }
