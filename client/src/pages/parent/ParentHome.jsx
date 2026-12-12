@@ -7,7 +7,7 @@ import { attLabel, weekInfo } from '../../lib/scoring'
 import { fmtDate, fmtTime, isToday, until, weekOf } from '../../lib/dates'
 
 export default function ParentHome() {
-  const { db, now, user } = useStore()
+  const { db, now, user, isDemo } = useStore()
   const { kids, child, pick } = useChild()
   const week = weekOf(now, db.settings.programmeStart)
   const w = weekInfo(db, child.id, week, now)
@@ -38,7 +38,7 @@ export default function ParentHome() {
       </PageHead>
 
       <div className="stack lg">
-        <div className="hero">
+        <div className="hero" data-demo-tour="overview">
           <Dial value={w.score} label={`week ${week} so far`} />
           <div className="stack" style={{ gap: 8 }}>
             <div>
@@ -50,7 +50,7 @@ export default function ParentHome() {
             </p>
             <p className="muted small">The score updates as classes are marked and work is graded. The full report is sent when the week is complete.</p>
             <div className="row" style={{ marginTop: 4 }}>
-              <Link className="btn" to="/parent/reports">Open reports</Link>
+              <Link className="btn" to={isDemo ? '/demo/reports' : '/parent/reports'}>Open reports</Link>
               {lastReady && <span className="muted small">Last report: week {lastReady.week}, {lastReady.score ?? '–'}%</span>}
             </div>
           </div>

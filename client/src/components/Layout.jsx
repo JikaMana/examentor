@@ -1,7 +1,8 @@
-import { NavLink, Outlet, Navigate } from 'react-router-dom'
+import { NavLink, Outlet, Navigate, Link } from 'react-router-dom'
 import { useStore } from '../store'
 import { useState } from 'react'
 import { Btn, Field, Icon, Modal } from './ui'
+import { DemoTour } from '../demo/DemoTour'
 
 const NAV = {
   admin: [
@@ -36,16 +37,32 @@ const NAV = {
 const ROLE_LABEL = { admin: 'Admin', tutor: 'Tutor', student: 'Student', parent: 'Parent' }
 
 export function Layout({ role }) {
-  const { user, act, db, loadError } = useStore()
+  const { user, act, db, loadError, isDemo, startTour, resetDemo, persistenceError } = useStore()
   const [account, setAccount] = useState(false)
   if (!user) return <Navigate to="/login" replace />
-  if (user.role !== role) return <Navigate to={`/${user.role}`} replace />
+  if (user.role !== role) return <Navigate to={isDemo ? '/demo' : `/${user.role}`} replace />
   const openAlerts = db.alerts.filter((a) => !a.resolved).length
-  const items = NAV[role]
+  const items = isDemo
+    ? NAV.parent.map(([to, ...rest]) => [to.replace('/parent', '/demo'), ...rest])
+    : NAV[role]
   const badge = (key) => (key === 'review' && openAlerts ? openAlerts : 0)
 
   return (
-    <div className="shell">
+    <>
+      {isDemo && (
+        <div className="demo-banner">
+          <div className="demo-banner-copy"><b>DEMO MODE</b><span>Fictional sample family and learning data</span></div>
+          <div className="demo-banner-actions">
+            <button type="button" onClick={startTour}>Restart tour</button>
+            <button type="button" onClick={() => {
+              if (window.confirm('Reset this demo to the original sample data?')) resetDemo()
+            }}>Reset demo</button>
+            <Link className="btn sm" to="/register">Create account</Link>
+          </div>
+        </div>
+      )}
+      {isDemo && persistenceError && <p className="demo-storage-notice" role="status">{persistenceError}</p>}
+      <div className={isDemo ? 'shell demo-shell' : 'shell'}>
       <aside className="side">
         <img className="logo" src="/logo-dark.png" alt="Burhan Tutors" />
         <nav className="nav" aria-label="Main">
@@ -59,20 +76,20 @@ export function Layout({ role }) {
         </nav>
         <div className="who">
           <b>{user.name}</b>
-          <span>{ROLE_LABEL[role]} · ExaMentor</span>
-          <div className="row" style={{ gap: 8 }}>
+          <span>{ROLE_LABEL[role]} · {isDemo ? 'Sample account' : 'ExaMentor'}</span>
+          {!isDemo && <div className="row" style={{ gap: 8 }}>
             <button onClick={() => setAccount(true)}><Icon name="sliders" size={16} /> Account</button>
             <button onClick={act.logout}><Icon name="logout" size={16} /> Sign out</button>
-          </div>
+          </div>}
         </div>
       </aside>
       <div>
         <div className="topbar">
           <img src="/logo-dark.png" alt="Burhan Tutors" />
-          <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+          {isDemo ? <span className="demo-mobile-label">DEMO</span> : <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
             <button onClick={() => setAccount(true)} aria-label="Account"><Icon name="sliders" size={16} /></button>
             <button onClick={act.logout} aria-label="Sign out"><Icon name="logout" size={16} /></button>
-          </div>
+          </div>}
         </div>
         <main className="main">
           {loadError && <div className="notice no-print" style={{ marginBottom: 16 }}>Could not refresh: {loadError}. Showing the last data we have.</div>}
@@ -88,7 +105,9 @@ export function Layout({ role }) {
         </nav>
       </div>
       {account && <AccountModal onClose={() => setAccount(false)} />}
-    </div>
+      {isDemo && <DemoTour />}
+      </div>
+    </>
   )
 }
 

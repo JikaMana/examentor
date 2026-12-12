@@ -20,6 +20,10 @@ React + Vite (plain JavaScript). Deploy this folder as its own repo (Netlify wor
 - **Student:** upload assignment photos and CBT screenshots, deadlines, scores, attendance.
 - **Parent:** child selector, today's attendance, history, results, weekly and monthly reports, Download PDF (opens the print dialog, choose Save as PDF).
 
+## Public parent demo
+
+Visit `/demo` to explore the parent platform using fictional sample data. The demo has its own `examentor_demo_v1` localStorage state and does not mount the authenticated app store or call the API. Its sample data, child selection, and tour status stay in the browser; use **Reset demo** to restore the initial sample family and restart the tour. Registration links leave the demo and use the normal account flow.
+
 ## Notes
 
 - The scoring code in `src/lib/scoring.js` and `src/lib/dates.js` is identical to the copy in the API repo (`src/lib/`). If you change the formula, change both.

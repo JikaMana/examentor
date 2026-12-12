@@ -23,7 +23,7 @@ export default function ParentResults() {
         <ChildPicker kids={kids} child={child} pick={pick} />
         <WeekNav week={week} setWeek={setWeek} max={current} />
       </PageHead>
-      <div className="stack lg">
+      <div className="stack lg" data-demo-tour="results">
         <Panel title="Assignments" flush>
           {w.assignments.length === 0 ? <Empty title="No assignments this week" /> : (
             <div className="tablewrap"><table>

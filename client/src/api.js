@@ -2,10 +2,13 @@
 const BASE = `${(import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/$/, '')}/api`
 const TOKEN_KEY = 'examentor.token'
 
-let token = localStorage.getItem(TOKEN_KEY)
+let token = null
 let onUnauthorized = () => {}
 
-export const getToken = () => token
+export const getToken = () => {
+  if (token === null) token = localStorage.getItem(TOKEN_KEY)
+  return token
+}
 export const setToken = (t) => {
   token = t
   if (t) localStorage.setItem(TOKEN_KEY, t)
@@ -22,7 +25,8 @@ export class ApiError extends Error {
 
 export async function api(method, path, { body, form } = {}) {
   const headers = {}
-  if (token) headers.Authorization = `Bearer ${token}`
+  const currentToken = getToken()
+  if (currentToken) headers.Authorization = `Bearer ${currentToken}`
   if (body) headers['Content-Type'] = 'application/json'
   let res
   try {

@@ -30,7 +30,7 @@ export default function ParentReports() {
         <ChildPicker kids={kids} child={child} pick={pick} />
         {view && <PrintButton />}
       </PageHead>
-      <div className="split">
+      <div className="split" data-demo-tour="reports">
         <div className="stack no-print">
           <Panel title="Monthly" flush>
             {monthly.length === 0 ? <Empty title="Not ready yet">Built after week 4 of the month.</Empty> : (

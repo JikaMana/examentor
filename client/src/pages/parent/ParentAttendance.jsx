@@ -16,7 +16,7 @@ export default function ParentAttendance() {
       <PageHead title="Attendance" sub="Every class, with a summary for each week.">
         <ChildPicker kids={kids} child={child} pick={pick} />
       </PageHead>
-      <div className="stack lg">
+      <div className="stack lg" data-demo-tour="attendance">
         {weeks.map((wk) => {
           const w = weekInfo(db, child.id, wk, now)
           const held = w.classes.filter((c) => c.state !== 'upcoming')

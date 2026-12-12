@@ -1,5 +1,7 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useStore } from "./store";
+import { StoreProvider } from "./store";
+import { DemoProvider } from "./demo/DemoStore";
 import { Layout } from "./components/Layout";
 import Login from "./pages/Login";
 import StudentRegister from "./pages/StudentRegister";
@@ -28,6 +30,30 @@ import ParentResults from "./pages/parent/ParentResults";
 import ParentReports from "./pages/parent/ParentReports";
 
 export default function App() {
+  const { pathname } = useLocation();
+  if (pathname === "/demo" || pathname.startsWith("/demo/")) {
+    return (
+      <DemoProvider>
+        <Routes>
+          <Route path="/demo" element={<Layout role="parent" />}>
+            <Route index element={<ParentHome />} />
+            <Route path="attendance" element={<ParentAttendance />} />
+            <Route path="results" element={<ParentResults />} />
+            <Route path="reports" element={<ParentReports />} />
+            <Route path="*" element={<Navigate to="/demo" replace />} />
+          </Route>
+        </Routes>
+      </DemoProvider>
+    );
+  }
+  return (
+    <StoreProvider>
+      <AppRoutes />
+    </StoreProvider>
+  );
+}
+
+function AppRoutes() {
   const { user, loading, loadError, db, refresh } = useStore();
   if (loading)
     return (

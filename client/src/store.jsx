@@ -17,6 +17,7 @@ import {
 } from "./api";
 
 const Ctx = createContext(null);
+export const DemoCtx = createContext(null);
 const iso = (s) => (s ? new Date(s).toISOString() : s);
 
 export function StoreProvider({ children }) {
@@ -349,4 +350,8 @@ export function StoreProvider({ children }) {
   );
 }
 
-export const useStore = () => useContext(Ctx);
+export const useStore = () => {
+  const demo = useContext(DemoCtx);
+  const production = useContext(Ctx);
+  return demo || production;
+};
