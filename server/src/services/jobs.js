@@ -37,7 +37,7 @@ let businessEmailWarningShown = false;
 async function sendBusinessEmail(key, period, message) {
   if (!config.email.business) {
     if (!businessEmailWarningShown) {
-      console.warn("Set BURHAN_TUTORS_EMAIL or ADMIN_EMAIL to send finance emails.");
+      console.warn("Set ADMIN_EMAIL to send finance emails.");
       businessEmailWarningShown = true;
     }
     return false;

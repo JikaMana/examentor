@@ -12,7 +12,7 @@ Node.js + Express + MongoDB Atlas + Cloudinary. Deploy this folder as its own re
 | Anthropic (optional) | more accurate screenshot reading     | `ANTHROPIC_API_KEY`                                                                                                                                                                                |
 
 Also set `JWT_SECRET` (long random string, see `.env.example`), `CLIENT_URL` (your Netlify address), and `ADMIN_EMAIL` / `ADMIN_PASSWORD` for the first admin.
-Set `BURHAN_TUTORS_EMAIL` to the address that should receive monthly finance emails. It defaults to `ADMIN_EMAIL`.
+Monthly finance emails are sent to `ADMIN_EMAIL`.
 
 ## 2. Run locally
 
