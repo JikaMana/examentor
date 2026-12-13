@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Navigate, Link } from 'react-router-dom'
+import { NavLink, Outlet, Navigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { useState } from 'react'
 import { Btn, Field, Icon, Modal } from './ui'
@@ -59,7 +59,7 @@ export function Layout({ role }) {
             <button type="button" onClick={() => {
               if (window.confirm('Reset this demo to the original sample data?')) resetDemo()
             }}>Reset demo</button>
-            <Link className="btn sm" to="/register">Create account</Link>
+            <a className="btn sm" href="https://wa.me/2348165689362">Register on WhatsApp</a>
           </div>
         </div>
       )}
