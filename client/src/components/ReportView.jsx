@@ -1,5 +1,5 @@
 import { weekInfo, monthInfo, attLabel } from '../lib/scoring'
-import { fmtDate, fmtDateTime, fmtTime, weekStart } from '../lib/dates'
+import { fmtDate, fmtDateTime, fmtTime, weekLabel, weekOf, weekStart } from '../lib/dates'
 import { Bar, Badge, Dial, Delta, Icon, Pct, ScoreBadge } from './ui'
 
 const classBadge = (c) =>
@@ -35,7 +35,7 @@ export function WeeklyReport({ db, studentId, week, now, emailedAt }) {
 
   return (
     <article className="report">
-      <Head student={st} title="Weekly report" sub={`Week ${week} · ${fmtDate(start, { day: 'numeric', month: 'short' })} to ${fmtDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`} email={emailedAt ? `Emailed ${fmtDateTime(emailedAt)}` : null} />
+      <Head student={st} title="Weekly report" sub={`${weekLabel(week, weekOf(now, db.settings.programmeStart))} · ${fmtDate(start, { day: 'numeric', month: 'short' })} to ${fmtDate(end, { day: 'numeric', month: 'short', year: 'numeric' })}`} email={emailedAt ? `Emailed ${fmtDateTime(emailedAt)}` : null} />
       <div className="rbody">
         <div className="row" style={{ gap: 28 }}>
           <Dial value={w.score} dark={false} label="weekly score" />

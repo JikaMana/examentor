@@ -130,11 +130,11 @@ export function Modal({ title, onClose, children, footer }) {
   )
 }
 
-export function WeekNav({ week, setWeek, min = 1, max }) {
+export function WeekNav({ week, setWeek, min = 1, max, current = max }) {
   return (
     <div className="weeknav">
       <button onClick={() => setWeek(week - 1)} disabled={week <= min} aria-label="Previous week"><Icon name="left" /></button>
-      <b>Week {week}</b>
+      <b className={week === current ? 'week-current' : ''}>{week === current ? 'This week' : `Week ${week}`}</b>
       <button onClick={() => setWeek(week + 1)} disabled={week >= max} aria-label="Next week"><Icon name="right" /></button>
     </div>
   )

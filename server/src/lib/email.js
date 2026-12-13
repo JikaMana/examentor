@@ -91,6 +91,7 @@ export async function sendEmail({
   kind,
   studentId,
   ref,
+  period,
   logId,
 }) {
   let status = "sent";
@@ -127,6 +128,7 @@ export async function sendEmail({
     kind,
     studentId,
     ref,
+    period,
     to,
     subject,
     status,

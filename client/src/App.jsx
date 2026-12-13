@@ -17,9 +17,11 @@ import Deadlines from "./pages/admin/Deadlines";
 import Review from "./pages/admin/Review";
 import AdminReports from "./pages/admin/AdminReports";
 import Settings from "./pages/admin/Settings";
+import Database from "./pages/admin/Database";
 import TutorClasses from "./pages/tutor/TutorClasses";
 import TutorAssignments from "./pages/tutor/TutorAssignments";
 import TutorStudents from "./pages/tutor/TutorStudents";
+import TutorProfile from "./pages/tutor/TutorProfile";
 import StudentHome from "./pages/student/StudentHome";
 import UploadAssignment from "./pages/student/UploadAssignment";
 import UploadCbt from "./pages/student/UploadCbt";
@@ -135,6 +137,10 @@ function AppRoutes() {
             element={<Tutors />}
           />
           <Route
+            path="database"
+            element={<Database />}
+          />
+          <Route
             path="timetable"
             element={<Timetable />}
           />
@@ -170,6 +176,10 @@ function AppRoutes() {
           <Route
             path="students"
             element={<TutorStudents />}
+          />
+          <Route
+            path="profile"
+            element={<TutorProfile />}
           />
         </Route>
 

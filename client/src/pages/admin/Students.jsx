@@ -262,10 +262,14 @@ function RegisterModal({ onClose, onDone }) {
   const [f, setF] = useState({
     name: "",
     email: "",
+    phone: "",
     parentName: "",
     parentPhone: "",
     reportEmail: "",
-    subjects: ["English"],
+    subjects: [
+      "English",
+      ...db.settings.subjects.filter((subject) => subject !== "English").slice(0, 3),
+    ],
     plan: "Full JAMB Package",
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -281,7 +285,9 @@ function RegisterModal({ onClose, onDone }) {
     !emailTaken &&
     f.reportEmail &&
     (existing || (f.parentName && f.parentPhone)) &&
-    f.subjects.length > 0;
+    f.subjects.length > 0 &&
+    (f.plan !== "Full JAMB Package" ||
+      (f.subjects.length === 4 && f.subjects.includes("English")));
   const submit = async () => {
     const r = await act.registerStudent(f);
     if (r.ok) onDone(r.data);
@@ -311,6 +317,13 @@ function RegisterModal({ onClose, onDone }) {
               type="text"
               value={f.name}
               onChange={set("name")}
+            />
+          </Field>
+          <Field label="Student phone">
+            <input
+              type="tel"
+              value={f.phone}
+              onChange={set("phone")}
             />
           </Field>
           <Field
@@ -386,6 +399,7 @@ function EditModal({ student, onClose }) {
   const parent = db.parents.find((p) => p.id === student.parentId);
   const [f, setF] = useState({
     name: student.name,
+    phone: student.phone || "",
     plan: student.plan,
     subjects: student.subjects,
     parentName: parent?.name || "",
@@ -429,6 +443,13 @@ function EditModal({ student, onClose }) {
             onChange={(e) => setF({ ...f, name: e.target.value })}
           />
         </Field>
+        <Field label="Student phone">
+          <input
+            type="tel"
+            value={f.phone}
+            onChange={(e) => setF({ ...f, phone: e.target.value })}
+          />
+        </Field>
         <div className="form-grid">
           <Field label="Parent name">
             <input
@@ -461,6 +482,37 @@ function EditModal({ student, onClose }) {
             value={f.subjects}
             onChange={(v) => setF({ ...f, subjects: v })}
           />
+        </Field>
+        <Field label="Class slot by subject">
+          <div className="stack">
+            {student.subjects.map((subject) => {
+              const enrollment = db.subjectClasses.find(
+                (item) =>
+                  item.subject ===
+                    (student.plan === "Full JAMB Package" && subject === "Mathematics"
+                      ? "Further Mathematics"
+                      : subject) &&
+                  item.studentIds.includes(student.id),
+              );
+              const classSubject =
+                student.plan === "Full JAMB Package" && subject === "Mathematics"
+                  ? "Further Mathematics"
+                  : subject;
+              return (
+                <div key={subject} className="row between">
+                  <span>{subject}</span>
+                  <select
+                    value={enrollment?.slot || "class1"}
+                    onChange={(event) =>
+                      act.updateStudentSlot(student.id, classSubject, event.target.value)
+                    }>
+                    <option value="class1">Class 1</option>
+                    <option value="class2">Class 2</option>
+                  </select>
+                </div>
+              );
+            })}
+          </div>
         </Field>
         <p className="muted small">
           The student email and the parent's report email cannot be changed

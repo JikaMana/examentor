@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../../store'
 import { Badge, Btn, Empty, Field, Modal, PageHead, Panel, WeekNav } from '../../components/ui'
-import { fmtDateTime, toLocalInput, weekOf, weekStart } from '../../lib/dates'
+import { fmtDateTime, toLocalInput, weekOf, weekStart, weekTitle } from '../../lib/dates'
 
 export default function Deadlines() {
   const { db, now, act } = useStore()
@@ -17,7 +17,7 @@ export default function Deadlines() {
   return (
     <>
       <PageHead title="Tests and mocks" sub="Set each weekly CBT test, its deadline, and the full mock dates. English has two weekly tests.">
-        <WeekNav week={week} setWeek={setWeek} max={maxWeek} />
+        <WeekNav week={week} setWeek={setWeek} max={maxWeek} current={current} />
       </PageHead>
       <Panel title="Create many at once" className="no-print" style={{ marginBottom: 20 }}>
         <div className="row">
@@ -33,7 +33,7 @@ export default function Deadlines() {
               <thead><tr><th>Test</th><th>Deadline</th><th>Results in</th><th></th></tr></thead>
               <tbody>{tests.map((d) => (
                 <tr key={d.id}>
-                  <td><b>{d.title}</b></td>
+                  <td><b>{weekTitle(d.title, d.week, current)}</b></td>
                   <td><input type="datetime-local" aria-label={`Deadline for ${d.title}`} style={{ minWidth: 210 }} value={toLocalInput(d.deadline)} onChange={(e) => e.target.value && act.updateTestDef(d.id, { deadline: new Date(e.target.value).toISOString() })} />{new Date(d.deadline) < now && <div className="muted small">Closed</div>}</td>
                   <td className="num">{takenCount(d.id)}</td>
                   <td className="right"><button className="btn sm danger" onClick={() => confirm('Remove this test and any results uploaded for it?') && act.deleteTestDef(d.id)}>Remove</button></td>

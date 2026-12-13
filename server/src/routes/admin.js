@@ -9,6 +9,8 @@ import {
   Parent,
   Settings,
   Student,
+  StudentPayment,
+  SubjectClass,
   Submission,
   TestDef,
   TestResult,
@@ -25,6 +27,16 @@ import { startOfWeek, weekOf, weekStart } from "../lib/dates.js";
 import { buildDataset, loadSettings } from "../services/dataset.js";
 import { sendReport } from "../services/reports.js";
 import { runJobs } from "../services/jobs.js";
+import {
+  currentBillingPeriod,
+  effectiveSubjects,
+} from "../lib/billing.js";
+import {
+  createFinanceWorkbook,
+  ensureStudentPayments,
+  getFinanceData,
+  isValidBillingPeriod,
+} from "../services/finance.js";
 
 export const router = Router();
 router.use(requireRole("admin"));
@@ -59,6 +71,7 @@ async function invite(user, who) {
 const studentBody = z.object({
   name: z.string().trim().min(2, "Enter the student name."),
   email,
+  phone: z.string().trim().optional().default(""),
   parentName: z.string().trim().optional().default(""),
   parentPhone: z.string().trim().optional().default(""),
   reportEmail: email,
@@ -69,20 +82,108 @@ const studentBody = z.object({
 async function syncFutureClasses(student) {
   const sid = String(student._id);
   const now = new Date();
-  await Class.updateMany(
-    {
-      start: { $gt: now },
-      subject: { $in: student.subjects },
-      studentIds: { $ne: sid },
-    },
-    { $push: { studentIds: sid } },
+  const subjects = student.active ? effectiveSubjects(student) : [];
+  const existing = await SubjectClass.find({ studentIds: sid });
+  const existingSubjects = new Set(existing.map((item) => item.subject));
+  const choices = [];
+  for (const subject of subjects.filter((item) => !existingSubjects.has(item))) {
+    for (const slot of ["class1", "class2"]) {
+      await SubjectClass.updateOne(
+        { subject, slot },
+        { $setOnInsert: { studentIds: [] } },
+        { upsert: true },
+      );
+    }
+    const available = await SubjectClass.findOne({
+      subject,
+      studentIds: { $exists: true },
+      $expr: { $lt: [{ $size: "$studentIds" }, 10] },
+    }).sort({ slot: 1 });
+    if (!available)
+      throw conflict(`Both ${subject} classes are full. Add capacity first.`);
+    choices.push({ subject, slot: available.slot });
+  }
+
+  const added = [];
+  for (const choice of choices) {
+    const updated = await SubjectClass.findOneAndUpdate(
+      {
+        ...choice,
+        studentIds: { $ne: sid },
+        $expr: { $lt: [{ $size: "$studentIds" }, 10] },
+      },
+      { $addToSet: { studentIds: sid } },
+      { new: true },
+    );
+    if (!updated) {
+      if (added.length)
+        await SubjectClass.updateMany(
+          { subject: { $in: added }, studentIds: sid },
+          { $pull: { studentIds: sid } },
+        );
+      throw conflict(
+        `A ${choice.subject} class filled up while the student was being registered. Try again.`,
+      );
+    }
+    added.push(choice.subject);
+  }
+
+  await SubjectClass.updateMany(
+    { studentIds: sid, subject: { $nin: subjects } },
+    { $pull: { studentIds: sid } },
   );
   await Class.updateMany(
-    {
-      start: { $gt: now },
-      subject: { $nin: student.subjects },
-      studentIds: sid,
-    },
+    { start: { $gt: now }, studentIds: sid },
+    { $pull: { studentIds: sid } },
+  );
+  const enrollments = await SubjectClass.find({ studentIds: sid });
+  for (const enrollment of enrollments)
+    await Class.updateMany(
+      {
+        subject: enrollment.subject,
+        slot: enrollment.slot,
+        start: { $gt: now },
+      },
+      { $addToSet: { studentIds: sid } },
+    );
+}
+
+async function moveStudentSlot(student, subject, slot) {
+  if (!effectiveSubjects(student).includes(subject))
+    throw bad("That subject is not on this student's plan.");
+  for (const target of ["class1", "class2"]) {
+    await SubjectClass.updateOne(
+      { subject, slot: target },
+      { $setOnInsert: { studentIds: [] } },
+      { upsert: true },
+    );
+  }
+  const sid = String(student._id);
+  const target = await SubjectClass.findOne({ subject, slot });
+  if (!target.studentIds.includes(sid)) {
+    const updated = await SubjectClass.findOneAndUpdate(
+      {
+        subject,
+        slot,
+        studentIds: { $ne: sid },
+        $expr: { $lt: [{ $size: "$studentIds" }, 10] },
+      },
+      { $addToSet: { studentIds: sid } },
+      { new: true },
+    );
+    if (!updated)
+      throw conflict(`${slot === "class1" ? "Class 1" : "Class 2"} is full.`);
+  }
+  await SubjectClass.updateOne(
+    { subject, slot: slot === "class1" ? "class2" : "class1" },
+    { $pull: { studentIds: sid } },
+  );
+  await Class.updateMany(
+    { subject, slot, start: { $gt: new Date() } },
+    { $addToSet: { studentIds: sid } },
+  );
+  await Class.updateMany(
+    { subject, slot: slot === "class1" ? "class2" : "class1", start: { $gt: new Date() } },
     { $pull: { studentIds: sid } },
   );
 }
@@ -94,6 +195,29 @@ router.post(
     const settings = await loadSettings();
     const bad_ = b.subjects.filter((s) => !settings.subjects.includes(s));
     if (bad_.length) throw bad(`Unknown subject: ${bad_[0]}`);
+    if (
+      /^full jamb/i.test(b.plan) &&
+      (b.subjects.length !== 4 || !b.subjects.includes("English"))
+    )
+      throw bad("The Full JAMB Package requires English and exactly three other subjects.");
+    if (new Set(b.subjects).size !== b.subjects.length)
+      throw bad("Choose each subject only once.");
+    for (const subject of effectiveSubjects({ plan: b.plan, subjects: b.subjects })) {
+      for (const slot of ["class1", "class2"]) {
+        await SubjectClass.updateOne(
+          { subject, slot },
+          { $setOnInsert: { studentIds: [] } },
+          { upsert: true },
+        );
+      }
+      const available = await SubjectClass.findOne({
+        subject,
+        studentIds: { $exists: true },
+        $expr: { $lt: [{ $size: "$studentIds" }, 10] },
+      });
+      if (!available)
+        throw conflict(`Both ${subject} classes are full. Add capacity first.`);
+    }
     if (await User.exists({ email: b.email }))
       throw conflict("An account with the student email already exists.");
 
@@ -119,10 +243,13 @@ router.post(
     const student = await Student.create({
       name: b.name,
       email: b.email,
+      phone: b.phone,
       parentId: String(parent._id),
       subjects: b.subjects,
       plan: b.plan,
     });
+    await syncFutureClasses(student);
+    await ensureStudentPayments(currentBillingPeriod());
     const su = await User.create({
       role: "student",
       refId: String(student._id),
@@ -130,7 +257,6 @@ router.post(
       email: student.email,
     });
     invites.push(await invite(su));
-    await syncFutureClasses(student);
     res
       .status(201)
       .json({
@@ -160,6 +286,8 @@ router.post(
 
     student.registrationStatus = "approved";
     student.active = true;
+    await syncFutureClasses(student);
+    await ensureStudentPayments(currentBillingPeriod());
     await student.save();
     user.approved = true;
     user.active = true;
@@ -180,7 +308,6 @@ router.post(
       invites.push(await invite(parentUser, student.name));
     }
 
-    await syncFutureClasses(student);
     res.json({ student: student.toJSON(), invites });
   }),
 );
@@ -191,6 +318,7 @@ router.patch(
     const b = parse(
       z.object({
         name: z.string().trim().min(2).optional(),
+        phone: z.string().trim().optional(),
         subjects: z.array(z.string()).min(1).optional(),
         plan: z.string().trim().optional(),
         active: z.boolean().optional(),
@@ -201,11 +329,26 @@ router.patch(
     );
     const student = await Student.findById(req.params.id);
     if (!student) throw notFound("Student not found.");
+    const plan = b.plan || student.plan;
+    const subjects = b.subjects || student.subjects;
+    if (
+      /^full jamb/i.test(plan) &&
+      (subjects.length !== 4 || !subjects.includes("English"))
+    )
+      throw bad("The Full JAMB Package requires English and exactly three other subjects.");
+    if (new Set(subjects).size !== subjects.length)
+      throw bad("Choose each subject only once.");
     if (b.name) student.name = b.name;
+    if (b.phone != null) student.phone = b.phone;
     if (b.plan) student.plan = b.plan;
     if (b.subjects) student.subjects = b.subjects;
     if (b.active != null) student.active = b.active;
+    if (b.subjects || b.plan || b.active != null) {
+      await syncFutureClasses(student);
+    }
     await student.save();
+    if (b.subjects || b.plan || b.active != null)
+      await ensureStudentPayments(currentBillingPeriod());
     await User.updateOne(
       { role: "student", refId: String(student._id) },
       {
@@ -221,16 +364,82 @@ router.patch(
           ...(b.parentName ? { name: b.parentName } : {}),
         },
       );
-    if (b.subjects || b.active === false) {
-      if (b.active === false)
-        await Class.updateMany(
-          { start: { $gt: new Date() } },
-          { $pull: { studentIds: String(student._id) } },
-        );
-      else await syncFutureClasses(student);
-    }
-    if (b.active === true) await syncFutureClasses(student);
     res.json({ student: student.toJSON() });
+  }),
+);
+
+router.patch(
+  "/students/:id/slot",
+  wrap(async (req, res) => {
+    const b = parse(
+      z.object({
+        subject: z.string().trim().min(2),
+        slot: z.enum(["class1", "class2"]),
+      }),
+      req.body,
+    );
+    const student = await Student.findById(req.params.id);
+    if (!student) throw notFound("Student not found.");
+    if (!student.active || student.registrationStatus === "pending")
+      throw bad("Only active students can be moved between classes.");
+    await moveStudentSlot(student, b.subject, b.slot);
+    res.json({ ok: true });
+  }),
+);
+
+router.get(
+  "/database",
+  wrap(async (req, res) => {
+    const period = req.query.period || currentBillingPeriod();
+    if (!isValidBillingPeriod(period)) throw bad("Choose a valid billing month.");
+    res.json(await getFinanceData(period));
+  }),
+);
+
+router.get(
+  "/database/export.xlsx",
+  wrap(async (req, res) => {
+    const period = req.query.period || currentBillingPeriod();
+    if (!isValidBillingPeriod(period)) throw bad("Choose a valid billing month.");
+    const file = await createFinanceWorkbook(period);
+    res
+      .set({
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="examentor-finance-${period}.xlsx"`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      })
+      .send(Buffer.from(file));
+  }),
+);
+
+router.patch(
+  "/database/payments/:studentId",
+  wrap(async (req, res) => {
+    const b = parse(
+      z.object({
+        period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        status: z.enum(["paid", "unpaid"]),
+      }),
+      req.body,
+    );
+    const student = await Student.findById(req.params.studentId);
+    if (!student) throw notFound("Student not found.");
+    if (b.period === currentBillingPeriod())
+      await ensureStudentPayments(b.period);
+    const payment = await StudentPayment.findOneAndUpdate(
+      { studentId: String(student._id), period: b.period },
+      {
+        status: b.status,
+        paidAt: b.status === "paid" ? new Date() : null,
+        updatedBy: String(req.user._id),
+      },
+      { new: true },
+    );
+    if (!payment)
+      throw bad("There is no payment record for that student and month.");
+    res.json({ payment: payment.toJSON() });
   }),
 );
 
@@ -302,6 +511,7 @@ router.post(
     const b = parse(
       z.object({
         subject: z.string().min(1),
+        slot: z.enum(["class1", "class2"]).default("class1"),
         tutorId: z.string().min(1),
         start: dateStr,
         durationMin: z.coerce.number().int().min(15).max(300).default(90),
@@ -312,7 +522,13 @@ router.post(
     );
     if (!(await Tutor.exists({ _id: b.tutorId }))) throw bad("Choose a tutor.");
     const settings = await loadSettings();
-    const students = await Student.find({ subjects: b.subject, active: true });
+    const subjectClass = await SubjectClass.findOneAndUpdate(
+      { subject: b.subject, slot: b.slot },
+      { $setOnInsert: { studentIds: [] } },
+      { upsert: true, new: true },
+    );
+    if (subjectClass.studentIds.length > 10)
+      throw conflict("This class already exceeds its 10-student limit. Update its roster first.");
     const docs = [];
     for (let i = 0; i < b.repeatWeeks; i++) {
       const start = new Date(b.start);
@@ -320,11 +536,12 @@ router.post(
       docs.push({
         week: weekOf(start, settings.programmeStart),
         subject: b.subject,
+        slot: b.slot,
         tutorId: b.tutorId,
         start,
         durationMin: b.durationMin,
         topic: b.topic || "To be set",
-        studentIds: students.map((s) => String(s._id)),
+        studentIds: subjectClass.studentIds,
       });
     }
     if (docs.some((d) => d.week < 1))
@@ -574,6 +791,15 @@ router.patch(
           .optional(),
         assignmentDeadlineHours: z.coerce.number().min(1).max(240).optional(),
         subjects: z.array(z.string().trim().min(2)).min(1).optional(),
+        subjectSchedules: z
+          .array(
+            z.object({
+              subject: z.string().trim().min(2),
+              class1: z.string().trim().default(""),
+              class2: z.string().trim().default(""),
+            }),
+          )
+          .optional(),
         programmeStart: dateStr.optional(),
       }),
       req.body,
@@ -589,6 +815,20 @@ router.patch(
     if (b.assignmentDeadlineHours)
       s.assignmentDeadlineHours = b.assignmentDeadlineHours;
     if (b.subjects) s.subjects = [...new Set(b.subjects)];
+    if (b.subjectSchedules) {
+      s.subjectSchedules = b.subjectSchedules;
+      const slots = b.subjectSchedules.flatMap(({ subject }) =>
+        ["class1", "class2"].map((slot) => ({
+          updateOne: {
+            filter: { subject, slot },
+            update: { $setOnInsert: { studentIds: [] } },
+            upsert: true,
+          },
+        })),
+      );
+      if (slots.length)
+        await SubjectClass.bulkWrite(slots, { ordered: false });
+    }
     if (b.programmeStart) {
       s.programmeStart = startOfWeek(b.programmeStart);
       for (const c of await Class.find()) {

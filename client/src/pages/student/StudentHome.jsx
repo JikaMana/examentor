@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useStore } from '../../store'
 import { Badge, Dial, Empty, PageHead, Panel } from '../../components/ui'
 import { weekInfo } from '../../lib/scoring'
-import { fmtDate, fmtTime, isToday, until, weekOf } from '../../lib/dates'
+import { fmtDate, fmtTime, isToday, until, weekOf, weekTitle } from '../../lib/dates'
 
 export default function StudentHome() {
   const { db, now, user } = useStore()
@@ -14,7 +14,7 @@ export default function StudentHome() {
 
   const todo = [
     ...[prev, w].filter(Boolean).flatMap((x) => x.assignments.filter((a) => a.status === 'open').map((a) => ({ key: a.a.id, t: a.a.deadline, label: `${a.a.subject}: ${a.a.title}`, kind: 'Assignment', to: '/student/assignment' }))),
-    ...[prev, w].filter(Boolean).flatMap((x) => x.tests.filter((t) => t.status === 'open' || t.status === 'retry').map((t) => ({ key: t.def.id, t: t.def.deadline, label: t.def.title, kind: t.status === 'retry' ? 'Re-upload result' : 'Weekly CBT test', to: '/student/cbt' }))),
+    ...[prev, w].filter(Boolean).flatMap((x) => x.tests.filter((t) => t.status === 'open' || t.status === 'retry').map((t) => ({ key: t.def.id, t: t.def.deadline, label: weekTitle(t.def.title, t.def.week, week), kind: t.status === 'retry' ? 'Re-upload result' : 'Weekly CBT test', to: '/student/cbt' }))),
   ].sort((a, b) => new Date(a.t) - new Date(b.t))
 
   const mockNext = db.mockDefs.filter((m) => new Date(m.deadline) > now).sort((a, b) => new Date(a.date) - new Date(b.date))[0]
@@ -24,7 +24,7 @@ export default function StudentHome() {
       <PageHead title={`Hi, ${me.name.split(' ')[0]}`} sub="Your deadlines and this week's progress." />
       <div className="stack lg">
         <div className="hero">
-          <Dial value={w.score} label={`week ${week} so far`} />
+          <Dial value={w.score} label="This week so far" />
           <div className="stack" style={{ gap: 8 }}>
             <h2>Keep the week going</h2>
             <p className="muted">{todo.length ? `${todo.length} thing${todo.length > 1 ? 's' : ''} still open.` : 'Nothing is waiting for you.'}</p>

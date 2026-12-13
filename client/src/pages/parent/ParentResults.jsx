@@ -4,7 +4,7 @@ import { useChild } from '../../components/useChild'
 import { ChildPicker } from '../../components/ChildPicker'
 import { Badge, Empty, PageHead, Panel, WeekNav } from '../../components/ui'
 import { weekInfo } from '../../lib/scoring'
-import { fmtDateTime, weekOf } from '../../lib/dates'
+import { fmtDateTime, weekLabel, weekOf, weekTitle } from '../../lib/dates'
 
 export default function ParentResults() {
   const { db, now } = useStore()
@@ -21,7 +21,7 @@ export default function ParentResults() {
     <>
       <PageHead title="Results" sub="Assignments, weekly tests and full mocks.">
         <ChildPicker kids={kids} child={child} pick={pick} />
-        <WeekNav week={week} setWeek={setWeek} max={current} />
+        <WeekNav week={week} setWeek={setWeek} max={current} current={current} />
       </PageHead>
       <div className="stack lg" data-demo-tour="results">
         <Panel title="Assignments" flush>
@@ -44,7 +44,7 @@ export default function ParentResults() {
               <thead><tr><th>Test</th><th>Due</th><th>Score</th><th>Status</th></tr></thead>
               <tbody>{w.tests.map((t) => (
                 <tr key={t.def.id}>
-                  <td><b>{t.def.title}</b></td><td className="small">{fmtDateTime(t.def.deadline)}</td>
+                  <td><b>{weekTitle(t.def.title, t.def.week, current)}</b></td><td className="small">{fmtDateTime(t.def.deadline)}</td>
                   <td className="num">{t.status === 'taken' ? `${t.result.score}/${t.result.questions} (${Math.round(t.acc)}%)` : '–'}</td>
                   <td><Badge tone={tst[t.status][0]}>{tst[t.status][1]}</Badge></td>
                 </tr>
@@ -58,7 +58,7 @@ export default function ParentResults() {
               <thead><tr><th>Mock</th><th>Overall</th><th>By subject</th></tr></thead>
               <tbody>{mocks.map((m) => (
                 <tr key={m.id}>
-                  <td><b>{db.mockDefs.find((d) => d.id === m.defId)?.title}</b><div className="muted small">Week {m.week}</div></td>
+                  <td><b>{weekTitle(db.mockDefs.find((d) => d.id === m.defId)?.title || '', m.week, current)}</b><div className="muted small">{weekLabel(m.week, current)}</div></td>
                   <td className="num"><b>{m.mock.overall}</b>/400</td>
                   <td className="small">{Object.entries(m.mock.scores).map(([s, v]) => `${s} ${v}`).join(' · ')}</td>
                 </tr>

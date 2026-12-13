@@ -81,6 +81,7 @@ router.post(
       z.object({
         name: z.string().trim().min(2, "Enter your full name."),
         email: registrationEmail,
+        phone: z.string().trim().optional().default(""),
         parentName: z
           .string()
           .trim()
@@ -88,11 +89,19 @@ router.post(
         parentEmail: registrationEmail,
         parentPhone: z.string().trim().optional().default(""),
         subjects: z.array(z.string()).min(1, "Choose at least one subject."),
+        plan: z.enum(["Full JAMB Package", "Custom"]).default("Full JAMB Package"),
       }),
       req.body,
     );
     if (b.email === b.parentEmail)
       throw bad("Use a different email for your parent or guardian.");
+    if (
+      b.plan === "Full JAMB Package" &&
+      (b.subjects.length !== 4 || !b.subjects.includes("English"))
+    )
+      throw bad("The Full JAMB Package requires English and exactly three other subjects.");
+    if (new Set(b.subjects).size !== b.subjects.length)
+      throw bad("Choose each subject only once.");
     if (await User.exists({ email: b.email }))
       throw new HttpError(
         409,
@@ -122,8 +131,10 @@ router.post(
     const student = await Student.create({
       name: b.name,
       email: b.email,
+      phone: b.phone,
       parentId: String(parent._id),
       subjects: b.subjects,
+      plan: b.plan,
       registrationStatus: "pending",
       active: false,
     });

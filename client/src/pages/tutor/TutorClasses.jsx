@@ -95,7 +95,7 @@ export default function TutorClasses() {
           </Panel>
         )}
         <Panel
-          title={`Week ${week}`}
+          title="This week"
           flush>
           {thisWeek.length === 0 ? (
             <Empty title="No classes this week" />

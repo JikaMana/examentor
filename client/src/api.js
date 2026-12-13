@@ -41,6 +41,34 @@ export async function api(method, path, { body, form } = {}) {
   return data
 }
 
+export async function downloadApiFile(path, fallbackName) {
+  const headers = {}
+  const currentToken = getToken()
+  if (currentToken) headers.Authorization = `Bearer ${currentToken}`
+  let res
+  try {
+    res = await fetch(BASE + path, { headers })
+  } catch {
+    throw new ApiError('Cannot reach the server. Check your internet connection and try again.', 0)
+  }
+  if (res.status === 401 && currentToken) onUnauthorized()
+  if (!res.ok) {
+    let data = null
+    try { data = await res.json() } catch { /* empty body */ }
+    throw new ApiError(data?.error || 'Could not download the file.', res.status)
+  }
+  const disposition = res.headers.get('Content-Disposition') || ''
+  const match = disposition.match(/filename="([^"]+)"/i)
+  const url = URL.createObjectURL(await res.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = match?.[1] || fallbackName
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 // Private photos need the sign-in token, so they are fetched and shown from a local blob URL.
 const blobCache = new Map()
 export async function fileUrl(id) {

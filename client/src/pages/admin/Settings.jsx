@@ -11,6 +11,11 @@ export default function Settings() {
   const [hrs, setHrs] = useState(s.assignmentDeadlineHours)
   const [start, setStart] = useState(toLocalInput(anchor(s.programmeStart)).slice(0, 10))
   const [subjects, setSubjects] = useState(s.subjects)
+  const [subjectSchedules, setSubjectSchedules] = useState(() => {
+    const stored = s.subjectSchedules || []
+    return [...new Set([...s.subjects, "Further Mathematics", ...stored.map((item) => item.subject)])]
+      .map((subject) => stored.find((item) => item.subject === subject) || { subject, class1: "", class2: "" })
+  })
   const [newSubject, setNewSubject] = useState('')
   const total = +w.attendance + +w.assignments + +w.cbt
   const hasClasses = db.classes.length > 0
@@ -18,7 +23,10 @@ export default function Settings() {
   const addSubject = () => {
     const v = newSubject.trim()
     if (v.length < 2 || subjects.some((x) => x.toLowerCase() === v.toLowerCase())) return
-    setSubjects([...subjects, v]); setNewSubject('')
+    setSubjects([...subjects, v])
+    if (!subjectSchedules.some((item) => item.subject === v))
+      setSubjectSchedules([...subjectSchedules, { subject: v, class1: "", class2: "" }])
+    setNewSubject('')
   }
   const inUse = (sub) => db.students.some((x) => x.subjects.includes(sub)) || db.classes.some((c) => c.subject === sub)
 
@@ -55,6 +63,39 @@ export default function Settings() {
         </Panel>
         <Panel title="Assignments">
           <Field label="Default deadline after class (hours)"><input type="number" min="1" value={hrs} onChange={(e) => setHrs(e.target.value)} style={{ maxWidth: 160 }} /></Field>
+        </Panel>
+        <Panel title="Default class schedules">
+          <div className="stack">
+            {subjectSchedules.map((schedule, index) => (
+              <div className="stack" key={schedule.subject}>
+                <b>{schedule.subject}</b>
+                <div className="form-grid">
+                  {["class1", "class2"].map((slot) => (
+                    <Field key={slot} label={slot === "class1" ? "Class 1 time" : "Class 2 time"}>
+                      <input
+                        type="text"
+                        value={schedule[slot]}
+                        onChange={(event) =>
+                          setSubjectSchedules((current) =>
+                            current.map((item, i) =>
+                              i === index ? { ...item, [slot]: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </Field>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div>
+              <Btn
+                onClick={() => act.setSettings({ subjectSchedules })}
+                disabled={JSON.stringify(subjectSchedules) === JSON.stringify(s.subjectSchedules || [])}>
+                Save class schedules
+              </Btn>
+            </div>
+          </div>
         </Panel>
         <div className="row"><Btn disabled={total !== 100} onClick={() => act.setSettings({ weights: { attendance: +w.attendance, assignments: +w.assignments, cbt: +w.cbt }, partValues: { '1/3': +p['1/3'], '1/2': +p['1/2'], '2/3': +p['2/3'] }, assignmentDeadlineHours: +hrs })}>Save scoring settings</Btn></div>
         <Panel title="Subjects offered">

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../../store'
 import { Badge, Bar, Empty, PageHead, Panel, ScoreBadge, WeekNav } from '../../components/ui'
 import { attLabel, weekInfo } from '../../lib/scoring'
-import { fmtDate, fmtTime, weekOf } from '../../lib/dates'
+import { fmtDate, fmtTime, weekLabel, weekOf } from '../../lib/dates'
 
 export default function Progress() {
   const { db, now, user } = useStore()
@@ -16,10 +16,10 @@ export default function Progress() {
   return (
     <>
       <PageHead title="My progress" sub="Your scores by subject, and your attendance.">
-        <WeekNav week={week} setWeek={setWeek} max={current} />
+        <WeekNav week={week} setWeek={setWeek} max={current} current={current} />
       </PageHead>
       <div className="stack lg">
-        <Panel title={`Week ${week} by subject`} flush>
+        <Panel title={<><span className={week === current ? 'week-current' : ''}>{weekLabel(week, current)}</span> by subject</>} flush>
           <div className="tablewrap"><table>
             <thead><tr><th>Subject</th><th>Attendance</th><th>Assignments</th><th>CBT</th><th style={{ width: 220 }}>Score</th></tr></thead>
             <tbody>{Object.entries(w.subjects).map(([s, v]) => (
@@ -37,14 +37,14 @@ export default function Progress() {
             <div className="list">
               {all.slice().reverse().map((x) => (
                 <div key={x.week} className="row" style={{ flexWrap: 'nowrap' }}>
-                  <span style={{ width: 64 }}>Week {x.week}</span>
+                  <span className={x.week === current ? 'week-current' : ''} style={{ width: 64 }}>{weekLabel(x.week, current)}</span>
                   <div className="grow"><Bar value={x.score} /></div>
                   <span className="num" style={{ width: 44, textAlign: 'right' }}>{x.score == null ? '–' : `${x.score}%`}</span>
                 </div>
               ))}
             </div>
           </Panel>
-          <Panel title={`Attendance, week ${week}`} flush>
+          <Panel title={<>Attendance, <span className={week === current ? 'week-current' : ''}>{weekLabel(week, current).toLowerCase()}</span></>} flush>
             {w.classes.length === 0 ? <Empty title="No classes this week" /> : (
               <div className="list">
                 {w.classes.map((c) => (

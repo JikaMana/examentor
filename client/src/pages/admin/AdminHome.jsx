@@ -32,7 +32,7 @@ export default function AdminHome() {
     <>
       <PageHead
         title="Overview"
-        sub={`Week ${week} of the programme`}
+        sub={`${week === 0 ? "Before the programme starts" : "This week"}`}
       />
       <div className="stack lg">
         {pending.length > 0 && (
@@ -163,7 +163,7 @@ export default function AdminHome() {
           </Panel>
         </div>
         <Panel
-          title={`Students below 50% in week ${week} so far`}
+          title="Students below 50% this week so far"
           flush>
           {atRisk.length === 0 ? (
             <Empty title="No student is below 50%" />

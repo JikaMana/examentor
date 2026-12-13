@@ -6,7 +6,7 @@ import { ChildPicker } from '../../components/ChildPicker'
 import { Badge, Empty, PageHead, Panel } from '../../components/ui'
 import { MonthlyReport, PrintButton, WeeklyReport } from '../../components/ReportView'
 import { monthInfo, monthsAvailable, weekInfo } from '../../lib/scoring'
-import { fmtDate, weekOf } from '../../lib/dates'
+import { fmtDate, weekLabel, weekOf } from '../../lib/dates'
 
 export default function ParentReports() {
   const { db, now } = useStore()
@@ -48,7 +48,7 @@ export default function ParentReports() {
               <div className="list">
                 {weekly.map(({ w, info }) => (
                   <button key={w} className="chip rowitem" aria-pressed={view?.kind === 'weekly' && view.ref === w} onClick={() => setSel({ kind: 'weekly', ref: w, child: child.id })}>
-                    <b>Week {w}</b><span>{info.score ?? '–'}%</span>
+                    <b className={w === current ? 'week-current' : ''}>{weekLabel(w, current)}</b><span>{info.score ?? '–'}%</span>
                   </button>
                 ))}
               </div>

@@ -187,6 +187,22 @@ export function StoreProvider({ children }) {
         ),
       updateStudent: (id, patch, msg = "Saved.") =>
         run(() => api("PATCH", `/admin/students/${id}`, { body: patch }), msg),
+      updateStudentSlot: (id, subject, slot) =>
+        run(
+          () =>
+            api("PATCH", `/admin/students/${id}/slot`, {
+              body: { subject, slot },
+            }),
+          "Student class updated.",
+        ),
+      setStudentPayment: (studentId, period, status) =>
+        run(
+          () =>
+            api("PATCH", `/admin/database/payments/${studentId}`, {
+              body: { period, status },
+            }),
+          "Payment status saved.",
+        ),
       resendInvite: (userId) =>
         run(() => api("POST", `/admin/users/${userId}/resend-invite`)),
       addTutor: (f) => run(() => api("POST", "/admin/tutors", { body: f })),
@@ -296,6 +312,11 @@ export function StoreProvider({ children }) {
               body: { score, total },
             }),
           "Grade saved.",
+        ),
+      updateTutorProfile: (patch) =>
+        run(
+          () => api("PATCH", "/tutor/profile", { body: patch }),
+          "Profile saved.",
         ),
 
       // student

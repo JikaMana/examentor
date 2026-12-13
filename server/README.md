@@ -12,6 +12,7 @@ Node.js + Express + MongoDB Atlas + Cloudinary. Deploy this folder as its own re
 | Anthropic (optional) | more accurate screenshot reading     | `ANTHROPIC_API_KEY`                                                                                                                                                                                |
 
 Also set `JWT_SECRET` (long random string, see `.env.example`), `CLIENT_URL` (your Netlify address), and `ADMIN_EMAIL` / `ADMIN_PASSWORD` for the first admin.
+Set `BURHAN_TUTORS_EMAIL` to the address that should receive monthly finance emails. It defaults to `ADMIN_EMAIL`.
 
 ## 2. Run locally
 
@@ -37,7 +38,17 @@ Every 15 minutes (and when the GitHub Action calls `/api/cron/run`):
 - **Monthly reports** are emailed after week 4 of the month and the second mock deadline.
 - **Student reminders** for assignments and tests due within 24 hours (one email per day).
 - **Tutor reminders** for classes with no attendance after 30 minutes, again after 24 hours, plus a daily digest to the admin.
+- **Student fee renewals** are emailed to Burhan Tutors on the 4th of each month.
+- **Tutor payout summaries** are emailed on the 30th (or the final day of February), using only students marked Paid and the tutors' latest bank details.
   Each email is recorded so nothing is sent twice. Failed sends are retried up to 5 times. Admins can also resend from the Reports page.
+
+## Student and tutor finance database
+
+The admin-only Finance database page reads the current MongoDB records and can download a six-sheet `.xlsx` workbook. Billing periods and the 4th/30th email schedule use the `Africa/Lagos` timezone. Student fee statuses are tracked per billing month and are marked Paid/Unpaid manually by an admin; changing a student's plan or subjects recalculates the current month's fee. Tutor pay is 60% of the standard subject fee for each enrolled student whose fee is Paid. Student discounts do not reduce tutor pay.
+
+Full JAMB requires English and exactly three other subjects, costs ₦20,000, and includes CBT activation. Other plans use the per-subject pricing rule. For Full JAMB students, Mathematics is assigned to the Further Mathematics class. Students are assigned to the first subject class with an open seat; each slot is capped at 10 and admins can move a student between slots from Admin > Students. Class schedule defaults are editable in Admin > Settings. Existing class-session rosters are kept intact during migration to preserve attendance history; if a subject has more than 20 existing students, the server warns that their assignments need manual review.
+
+Monthly payment records begin when this feature is first deployed. Earlier months are not backfilled because their historical fee and payment status cannot be reconstructed reliably.
 
 ## CBT screenshot reading
 
@@ -56,8 +67,8 @@ Every 15 minutes (and when the GitHub Action calls `/api/cron/run`):
 
 Auth: `POST /auth/login`, `GET /auth/me`, `GET|POST /auth/invite/:token`, `POST /auth/forgot`, `POST /auth/reset/:token`, `POST /auth/change-password`
 Everyone: `GET /bootstrap` (the data that person may see), `GET /files/:id`
-Admin (`/admin/...`): `students`, `tutors`, `classes`, `test-defs` (+`generate`), `mock-defs` (+`generate`), `settings`, `tests/:id` (correct), `alerts/:id/resolve`, `reports/send`, `jobs/run`, `users/:id/resend-invite`
-Tutor: `PUT /attendance/:classId`, `POST /assignments`, `PATCH /assignments/:id`, `PATCH /submissions/:id/grade`
+Admin (`/admin/...`): `students`, `tutors`, `database` (read and mark monthly payment status), `database/export.xlsx` (admin-only workbook download), `students/:id/slot`, `classes`, `test-defs` (+`generate`), `mock-defs` (+`generate`), `settings`, `tests/:id` (correct), `alerts/:id/resolve`, `reports/send`, `jobs/run`, `users/:id/resend-invite`
+Tutor: `PATCH /tutor/profile`, `PUT /attendance/:classId`, `POST /assignments`, `PATCH /assignments/:id`, `PATCH /submissions/:id/grade`
 Student: `POST /assignments/:id/submit` (photos), `POST /tests/upload` (screenshot)
 Scheduler: `POST /cron/run` with header `x-cron-secret`
 

@@ -9,6 +9,7 @@ const NAV = {
     ['/admin', 'Overview', 'home', true],
     ['/admin/students', 'Students', 'users'],
     ['/admin/tutors', 'Tutors', 'book'],
+    ['/admin/database', 'Finance database', 'grid'],
     ['/admin/timetable', 'Timetable', 'calendar'],
     ['/admin/deadlines', 'Tests and mocks', 'clock'],
     ['/admin/review', 'Review results', 'check', false, 'review'],
@@ -19,6 +20,7 @@ const NAV = {
     ['/tutor', 'My classes', 'home', true],
     ['/tutor/assignments', 'Assignments', 'file'],
     ['/tutor/students', 'My students', 'users'],
+    ['/tutor/profile', 'My account and pay', 'sliders'],
   ],
   student: [
     ['/student', 'Home', 'home', true],

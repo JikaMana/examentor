@@ -15,7 +15,7 @@ export default function Timetable() {
   return (
     <>
       <PageHead title="Timetable" sub="Class times are temporary. Change any class, or every future class in the same slot.">
-        <WeekNav week={week} setWeek={setWeek} max={maxWeek} />
+        <WeekNav week={week} setWeek={setWeek} max={maxWeek} current={current} />
         <button className="btn" onClick={() => setAdding(true)}>Add class</button>
       </PageHead>
       <Panel flush>
@@ -69,6 +69,8 @@ function EditModal({ cls, onClose }) {
 function AddModal({ onClose }) {
   const { db, act } = useStore()
   const [subject, setSubject] = useState('English')
+  const classSubjects = [...new Set([...db.settings.subjects, "Further Mathematics"])]
+  const [slot, setSlot] = useState('class1')
   const tutorsFor = db.tutors.filter((t) => t.subjects.includes(subject))
   const [tutorId, setTutorId] = useState(tutorsFor[0]?.id || db.tutors[0]?.id || '')
   const [start, setStart] = useState(toLocalInput(new Date(Date.now() + 864e5)))
@@ -77,10 +79,11 @@ function AddModal({ onClose }) {
   const [topic, setTopic] = useState('')
   const changeSubject = (s) => { setSubject(s); const t = db.tutors.find((x) => x.subjects.includes(s)); if (t) setTutorId(t.id) }
   return (
-    <Modal title="Add class" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><Btn onClick={async () => { const r = await act.addClass({ subject, tutorId, start, durationMin: +duration, repeatWeeks: +repeat, topic }); if (r.ok) onClose() }}>Add {repeat > 1 ? `${repeat} classes` : 'class'}</Btn></>}>
+    <Modal title="Add class" onClose={onClose} footer={<><button className="btn ghost" onClick={onClose}>Cancel</button><Btn onClick={async () => { const r = await act.addClass({ subject, slot, tutorId, start, durationMin: +duration, repeatWeeks: +repeat, topic }); if (r.ok) onClose() }}>Add {repeat > 1 ? `${repeat} classes` : 'class'}</Btn></>}>
       <div className="stack">
         <div className="form-grid">
-          <Field label="Subject"><select value={subject} onChange={(e) => changeSubject(e.target.value)}>{db.settings.subjects.map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Subject"><select value={subject} onChange={(e) => changeSubject(e.target.value)}>{classSubjects.map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Class slot"><select value={slot} onChange={(e) => setSlot(e.target.value)}><option value="class1">Class 1</option><option value="class2">Class 2</option></select></Field>
           <Field label="Tutor"><select value={tutorId} onChange={(e) => setTutorId(e.target.value)}>{db.tutors.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></Field>
         </div>
         <Field label="First class"><input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
@@ -89,7 +92,7 @@ function AddModal({ onClose }) {
           <Field label="Repeat weekly for" hint="Number of weeks, including the first."><input type="number" min="1" max="12" value={repeat} onChange={(e) => setRepeat(e.target.value)} /></Field>
         </div>
         <Field label="Topic (optional)"><input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} /></Field>
-        <p className="muted small">Students taking {subject} are added to the class automatically.</p>
+        <p className="muted small">Students assigned to this subject and class slot are added automatically. Each slot is limited to 10 students.</p>
       </div>
     </Modal>
   )

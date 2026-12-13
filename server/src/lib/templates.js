@@ -400,6 +400,73 @@ export const adminDigestEmail = ({ items }) => ({
   text: `Attendance not submitted:\n${items.join("\n")}\nOpen admin overview: ${clientUrl()}/admin`,
 });
 
+const naira = (amount) => `₦${Number(amount || 0).toLocaleString("en-NG")}`;
+
+export function tutorPayoutEmail({ period, tutors, total }) {
+  const rows = tutors
+    .map(
+      (tutor) => `
+        <tr>
+          <td style="padding:12px 8px;border-bottom:1px solid ${BORDER};font-family:${FONT};font-size:13px;color:${NAVY}">
+            <strong>${esc(tutor.name)}</strong><br>
+            ${esc(tutor.subject)} · ${tutor.paidStudents} paid students<br>
+            ${esc(tutor.bankName || "Bank not provided")} · Account ${esc(tutor.accountNumber || "not provided")} · ${esc(tutor.accountName || "name not provided")}
+          </td>
+          <td align="right" style="padding:12px 8px;border-bottom:1px solid ${BORDER};font-family:${FONT};font-size:13px;font-weight:700;color:${NAVY}">${naira(tutor.tutorShare)}</td>
+        </tr>`,
+    )
+    .join("");
+  return {
+    subject: `Tutor payout summary · ${period}`,
+    html: shell({
+      title: `Tutor payout summary · ${esc(period)}`,
+      preheader: `Tutor payments for ${period}: ${naira(total)} total.`,
+      body: `
+        ${paragraph("This payout summary uses the latest tutor account details and counts students whose fees are marked Paid.")}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <thead><tr><th align="left">Tutor and account</th><th align="right">Pay</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><td style="padding:14px 8px;font-weight:700">Total</td><td align="right" style="padding:14px 8px;font-weight:700">${naira(total)}</td></tr></tfoot>
+        </table>`,
+    }),
+    text: `Tutor payout summary for ${period}\n${tutors
+      .map(
+        (tutor) =>
+          `${tutor.name} · ${tutor.subject} · ${tutor.paidStudents} paid students · ${naira(tutor.tutorShare)} · ${tutor.bankName || "Bank not provided"} · ${tutor.accountNumber || "Account not provided"} · ${tutor.accountName || "Name not provided"}`,
+      )
+      .join("\n")}\nTotal: ${naira(total)}`,
+  };
+}
+
+export function paymentRenewalEmail({ period, students, total }) {
+  const rows = students
+    .map(
+      (student) =>
+        `<tr><td style="padding:10px 8px;border-bottom:1px solid ${BORDER}">${esc(student.name)}</td><td style="padding:10px 8px;border-bottom:1px solid ${BORDER}">${esc(student.plan)}</td><td align="right" style="padding:10px 8px;border-bottom:1px solid ${BORDER};font-weight:700">${naira(student.monthlyFee)}</td></tr>`,
+    )
+    .join("");
+  return {
+    subject: `Student payment renewals · ${period}`,
+    html: shell({
+      title: `Student payment renewals · ${esc(period)}`,
+      preheader: `Expected monthly student fees: ${naira(total)}.`,
+      body: `
+        ${paragraph(`Monthly payment renewals for ${esc(period)}. Amounts reflect each student's current plan and subjects.`)}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <thead><tr><th align="left">Student</th><th align="left">Plan</th><th align="right">Monthly fee</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><td colspan="2" style="padding:14px 8px;font-weight:700">Total expected</td><td align="right" style="padding:14px 8px;font-weight:700">${naira(total)}</td></tr></tfoot>
+        </table>`,
+    }),
+    text: `Payment renewals for ${period}\n${students
+      .map(
+        (student) =>
+          `${student.name} · ${student.plan} · ${naira(student.monthlyFee)}`,
+      )
+      .join("\n")}\nTotal expected: ${naira(total)}`,
+  };
+}
+
 export const unreadableEmail = ({ student, title }) => ({
   subject: `Result could not be read: ${student}`,
   html: shell({

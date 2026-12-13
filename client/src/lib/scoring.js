@@ -32,6 +32,11 @@ function combine(settings, att, asg, cbt) {
 export function weekInfo(db, studentId, week, now = new Date()) {
   const st = db.students.find((s) => s.id === studentId)
   const settings = db.settings
+  const matchesSubject = (studentSubject, dataSubject) =>
+    studentSubject === dataSubject ||
+    (st.plan === 'Full JAMB Package' &&
+      studentSubject === 'Mathematics' &&
+      dataSubject === 'Further Mathematics')
 
   const classes = db.classes
     .filter((c) => c.week === week && c.studentIds.includes(studentId))
@@ -93,7 +98,7 @@ export function weekInfo(db, studentId, week, now = new Date()) {
 
   const subjects = {}
   st.subjects.forEach((s) => {
-    const c = comp((x) => x === s)
+    const c = comp((x) => matchesSubject(s, x))
     subjects[s] = { ...c, score: combine(settings, c.att, c.asg, c.cbt) }
   })
 

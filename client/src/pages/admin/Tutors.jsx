@@ -52,7 +52,7 @@ export default function Tutors() {
           <div className="stack">
             <Field label="Name"><input type="text" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
             <Field label="Email" hint={taken ? 'An account with this email already exists.' : undefined}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
-            <Field label="Subjects they teach"><SubjectChips options={db.settings.subjects} value={f.subjects} onChange={(v) => setF({ ...f, subjects: v })} /></Field>
+            <Field label="Subjects they teach"><SubjectChips options={[...new Set([...db.settings.subjects, "Further Mathematics"])]} value={f.subjects} onChange={(v) => setF({ ...f, subjects: v })} /></Field>
           </div>
         </Modal>
       )}

@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useStore } from '../../store'
 import { Badge, Btn, Empty, Field, PageHead, Panel } from '../../components/ui'
 import { resizeImage } from '../../lib/image'
-import { fmtDateTime } from '../../lib/dates'
+import { fmtDateTime, weekOf, weekTitle } from '../../lib/dates'
 
 export default function UploadCbt() {
   const { db, now, user, act } = useStore()
   const me = db.students.find((s) => s.id === user.refId)
+  const currentWeek = weekOf(now, db.settings.programmeStart)
   const hasResult = (defId) => db.tests.some((t) => t.studentId === me.id && t.defId === defId && t.status !== 'unreadable')
   const weeklyOpen = db.testDefs.filter((d) => me.subjects.includes(d.subject) && new Date(d.deadline) > now && !hasResult(d.id)).sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
   const mockOpen = me.subjects.length >= 4 ? db.mockDefs.filter((m) => new Date(m.deadline) > now && new Date(m.date) <= new Date(now.getTime() + 864e5) && !hasResult(m.id)) : []
@@ -36,7 +37,11 @@ export default function UploadCbt() {
   }
 
   const mine = db.tests.filter((t) => t.studentId === me.id).sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt)).slice(0, 10)
-  const titleOf = (t) => (t.type === 'mock' ? db.mockDefs.find((m) => m.id === t.defId)?.title : db.testDefs.find((d) => d.id === t.defId)?.title)
+  const titleOf = (t) => {
+    if (t.type === 'mock') return db.mockDefs.find((m) => m.id === t.defId)?.title
+    const definition = db.testDefs.find((d) => d.id === t.defId)
+    return definition ? weekTitle(definition.title, definition.week, currentWeek) : ''
+  }
 
   return (
     <>
@@ -54,7 +59,7 @@ export default function UploadCbt() {
               <>
                 <Field label={type === 'weekly' ? 'Subject and test' : 'Mock'}>
                   <select value={selected?.id} onChange={(e) => { setDefId(e.target.value); reset() }}>
-                    {options.map((o) => <option key={o.id} value={o.id}>{o.title}</option>)}
+                    {options.map((o) => <option key={o.id} value={o.id}>{type === 'weekly' ? weekTitle(o.title, o.week, currentWeek) : o.title}</option>)}
                   </select>
                 </Field>
                 {selected && <p className="small muted">Due {fmtDateTime(selected.deadline)}</p>}

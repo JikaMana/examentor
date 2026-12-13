@@ -3,7 +3,7 @@ import { useChild } from '../../components/useChild'
 import { ChildPicker } from '../../components/ChildPicker'
 import { Badge, Empty, PageHead, Panel } from '../../components/ui'
 import { attLabel, weekInfo } from '../../lib/scoring'
-import { fmtDate, fmtTime, weekOf, weekStart } from '../../lib/dates'
+import { fmtDate, fmtTime, weekLabel, weekOf, weekStart } from '../../lib/dates'
 
 export default function ParentAttendance() {
   const { db, now } = useStore()
@@ -23,7 +23,7 @@ export default function ParentAttendance() {
           const attended = held.filter((c) => c.rec && c.rec.status !== 'absent').length
           const parts = held.filter((c) => c.rec?.status === 'part').length
           return (
-            <Panel key={wk} flush title={`Week ${wk}`} actions={<span className="muted small">{fmtDate(weekStart(wk, db.settings.programmeStart), { day: 'numeric', month: 'short' })}</span>}>
+            <Panel key={wk} flush title={<span className={wk === current ? 'week-current' : ''}>{weekLabel(wk, current)}</span>} actions={<span className="muted small">{fmtDate(weekStart(wk, db.settings.programmeStart), { day: 'numeric', month: 'short' })}</span>}>
               <div className="row between" style={{ padding: '12px 20px', background: 'var(--paper)' }}>
                 <span><b className="num">{attended}</b> of <b className="num">{held.length}</b> classes attended{parts ? ` (${parts} part)` : ''}</span>
                 {w.att != null && <Badge tone={w.att >= 70 ? 'good' : w.att >= 50 ? 'mid' : 'low'}>{w.att}% attendance score</Badge>}

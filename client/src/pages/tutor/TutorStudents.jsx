@@ -1,7 +1,7 @@
 import { useStore } from '../../store'
 import { Badge, Bar, Empty, PageHead, Panel, ScoreBadge } from '../../components/ui'
 import { weekInfo } from '../../lib/scoring'
-import { weekOf } from '../../lib/dates'
+import { weekLabel, weekOf } from '../../lib/dates'
 
 export default function TutorStudents() {
   const { db, now, user } = useStore()
@@ -17,13 +17,25 @@ export default function TutorStudents() {
         <div className="stack lg">
           {students.map((s) => {
             const w = weekInfo(db, s.id, week, now)
-            const mySubjects = s.subjects.filter((x) => me.subjects.includes(x))
+            const mySubjects = s.subjects.filter((subject) =>
+              me.subjects.includes(
+                s.plan === 'Full JAMB Package' && subject === 'Mathematics'
+                  ? 'Further Mathematics'
+                  : subject,
+              ),
+            )
             const prev = week > 1 ? weekInfo(db, s.id, week - 1, now) : null
-            const tests = [...(prev ? prev.tests : []), ...w.tests].filter((t) => me.subjects.includes(t.def.subject))
+            const tests = [...(prev ? prev.tests : []), ...w.tests].filter((t) =>
+              me.subjects.includes(
+                s.plan === 'Full JAMB Package' && t.def.subject === 'Mathematics'
+                  ? 'Further Mathematics'
+                  : t.def.subject,
+              ),
+            )
             return (
               <Panel key={s.id} title={s.name} flush actions={<span className="muted small">{mySubjects.join(', ')}</span>}>
                 <div className="tablewrap"><table>
-                  <thead><tr><th>Subject</th><th>Week {week} score</th><th>Weekly CBT tests</th></tr></thead>
+                  <thead><tr><th>Subject</th><th>This week score</th><th>Weekly CBT tests</th></tr></thead>
                   <tbody>{mySubjects.map((sub) => (
                     <tr key={sub}>
                       <td><b>{sub}</b></td>
@@ -32,7 +44,7 @@ export default function TutorStudents() {
                         <div className="row" style={{ gap: 6 }}>
                           {tests.filter((t) => t.def.subject === sub).map((t) => (
                             <Badge key={t.def.id} tone={t.status === 'taken' ? (t.acc >= 70 ? 'good' : t.acc >= 50 ? 'mid' : 'low') : ''}>
-                              {t.status === 'taken' ? `W${t.def.week}: ${t.result.score}/${t.result.questions}` : t.status === 'not_taken' ? `W${t.def.week}: not taken` : `W${t.def.week}: open`}
+                              {t.status === 'taken' ? `${weekLabel(t.def.week, week)}: ${t.result.score}/${t.result.questions}` : t.status === 'not_taken' ? `${weekLabel(t.def.week, week)}: not taken` : `${weekLabel(t.def.week, week)}: open`}
                             </Badge>
                           ))}
                         </div>

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
 import {
-  Alert, Assignment, Attendance, Class, FileDoc, MockDef, Student, Submission, TestDef, TestResult,
+  Alert, Assignment, Attendance, Class, FileDoc, MockDef, Student, Submission, TestDef, TestResult, Tutor, User,
 } from '../models.js'
 import { wrap, bad, forbidden, notFound, conflict } from '../errors.js'
 import { requireRole, publicUser } from '../middleware/auth.js'
@@ -30,6 +30,31 @@ const upload = multer({
 // ---------- everything the signed-in person may see ----------
 router.get('/bootstrap', wrap(async (req, res) => {
   res.json({ user: publicUser(req.user), serverTime: new Date().toISOString(), ...(await buildDataset(req.user)) })
+}))
+
+router.patch('/tutor/profile', requireRole('tutor'), wrap(async (req, res) => {
+  const b = parse(z.object({
+    name: z.string().trim().min(2).optional(),
+    email: z.string().trim().email().transform((value) => value.toLowerCase()).optional(),
+    phone: z.string().trim().max(40).optional(),
+    bankName: z.string().trim().max(100).optional(),
+    accountNumber: z.string().trim().max(50).optional(),
+    accountName: z.string().trim().max(100).optional(),
+  }).refine((value) => Object.keys(value).length > 0, 'Enter at least one profile change.'), req.body)
+  const tutor = await Tutor.findById(req.user.refId)
+  if (!tutor) throw notFound('Tutor profile not found.')
+  if (b.email && b.email !== req.user.email && await User.exists({ email: b.email, _id: { $ne: req.user._id } }))
+    throw conflict('An account with this email already exists.')
+  for (const key of ['name', 'email', 'phone', 'bankName', 'accountNumber', 'accountName']) {
+    if (b[key] != null) tutor[key] = b[key]
+  }
+  await tutor.save()
+  if (b.name || b.email) {
+    if (b.name) req.user.name = b.name
+    if (b.email) req.user.email = b.email
+    await req.user.save()
+  }
+  res.json({ tutor: tutor.toJSON() })
 }))
 
 // ---------- helpers ----------

@@ -11,11 +11,14 @@ import {
   Settings,
   Student,
   Submission,
+  SubjectClass,
   TestDef,
   TestResult,
   Tutor,
   User,
 } from "../models.js";
+import { currentBillingPeriod } from "../lib/billing.js";
+import { getTutorPayRows } from "./finance.js";
 
 const json = (docs) => docs.map((d) => d.toJSON());
 
@@ -94,13 +97,19 @@ export async function buildDataset(user) {
           _id: { $in: [...new Set(classes.map((c) => c.tutorId))] },
         });
   const tutorsOut = json(tutors).map((t) =>
-    role === "admin" ? t : { id: t.id, name: t.name, subjects: t.subjects },
+    role === "admin" ||
+    (role === "tutor" && t.id === user.refId)
+      ? t
+      : { id: t.id, name: t.name, subjects: t.subjects },
   );
 
   let users = [],
     alerts = [],
-    emails = [];
+    emails = [],
+    subjectClasses = [],
+    tutorPay = [];
   if (role === "admin") {
+    subjectClasses = json(await SubjectClass.find());
     const u = await User.find().select(
       "role refId name email inviteTokenHash active approved",
     );
@@ -125,6 +134,9 @@ export async function buildDataset(user) {
       }),
     );
   }
+  if (role === "tutor") {
+    tutorPay = await getTutorPayRows(user.refId, currentBillingPeriod());
+  }
 
   return {
     settings,
@@ -132,6 +144,8 @@ export async function buildDataset(user) {
     students: json(students),
     parents: json(parents),
     tutors: tutorsOut,
+    subjectClasses,
+    tutorPay,
     classes: classJson,
     attendance,
     assignments: json(assignments),

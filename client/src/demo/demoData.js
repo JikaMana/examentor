@@ -1,11 +1,20 @@
-import { startOfWeek, weekOf } from "../lib/dates";
+import { startOfWeek, weekLabel, weekOf } from "../lib/dates";
 
 const parentId = "demo-parent";
 const studentIds = ["demo-student-amina", "demo-student-yusuf"];
 const subjects = ["English", "Mathematics", "Physics", "Chemistry"];
+const plan = "SS3 · 3-month JAMB & WAEC preparation";
 const topics = {
-  English: ["Comprehension and inference", "Lexis and structure", "Oral English"],
-  Mathematics: ["Quadratic equations", "Sequences and series", "Coordinate geometry"],
+  English: [
+    "Comprehension and inference",
+    "Lexis and structure",
+    "Oral English",
+  ],
+  Mathematics: [
+    "Quadratic equations",
+    "Sequences and series",
+    "Coordinate geometry",
+  ],
   Physics: ["Waves and sound", "Motion and forces", "Electric circuits"],
   Chemistry: ["Chemical bonding", "Acids and bases", "Organic chemistry"],
 };
@@ -26,21 +35,21 @@ function createDataset(now) {
   const students = [
     {
       id: studentIds[0],
-      name: "Amina Okafor",
+      name: "Amina Muhammad",
       email: "amina.sample@example.test",
       parentId,
       subjects: [...subjects],
-      plan: "JAMB Complete · Year 2",
+      plan,
       registrationStatus: "approved",
       active: true,
     },
     {
       id: studentIds[1],
-      name: "Yusuf Okafor",
+      name: "Yusuf Muhammad",
       email: "yusuf.sample@example.test",
       parentId,
       subjects: ["English", "Mathematics", "Physics"],
-      plan: "JAMB Complete · Year 1",
+      plan,
       registrationStatus: "approved",
       active: true,
     },
@@ -57,7 +66,12 @@ function createDataset(now) {
   for (let week = 1; week <= currentWeek; week += 1) {
     subjects.forEach((subject, index) => {
       const classId = `demo-class-w${week}-${index + 1}`;
-      const start = atWeek(programmeStartIso, week, index + 1, index % 2 ? 14 : 10);
+      const start = atWeek(
+        programmeStartIso,
+        week,
+        index + 1,
+        index % 2 ? 14 : 10,
+      );
       const cls = {
         id: classId,
         week,
@@ -72,7 +86,9 @@ function createDataset(now) {
       if (new Date(start).getTime() + 90 * 60 * 1000 < now.getTime()) {
         attendance[classId] = {
           markedBy: cls.tutorId,
-          markedAt: new Date(new Date(start).getTime() + 90 * 60 * 1000).toISOString(),
+          markedAt: new Date(
+            new Date(start).getTime() + 90 * 60 * 1000,
+          ).toISOString(),
           marks: Object.fromEntries(
             studentIds.map((id, childIndex) => [
               id,
@@ -113,7 +129,7 @@ function createDataset(now) {
         id: testId,
         week,
         subject,
-        title: `Week ${week} ${subject} CBT`,
+        title: `${weekLabel(week, currentWeek)} ${subject} CBT`,
         deadline: atWeek(programmeStartIso, week, 6, 20),
       });
       studentIds.forEach((studentId, childIndex) => {
@@ -138,7 +154,7 @@ function createDataset(now) {
       mockDefs.push({
         id: mockId,
         week,
-        title: `JAMB Full Mock · Week ${week}`,
+        title: `JAMB Full Mock · ${weekLabel(week, currentWeek)}`,
         date: atWeek(programmeStartIso, week, 5, 9),
         deadline: atWeek(programmeStartIso, week, 6, 20),
       });
@@ -158,7 +174,10 @@ function createDataset(now) {
             week,
             status: "corrected",
             mock: {
-              overall: Object.values(scores).reduce((sum, score) => sum + score, 0),
+              overall: Object.values(scores).reduce(
+                (sum, score) => sum + score,
+                0,
+              ),
               scores,
             },
           });
@@ -203,15 +222,19 @@ function createDataset(now) {
       subjects: [...subjects],
     },
     students,
-    parents: [{
-      id: parentId,
-      name: "Jordan Okafor",
-      email: "parent.sample@example.test",
-      phone: "+234 800 555 0142",
-    }],
+    parents: [
+      {
+        id: parentId,
+        name: "Jordan Muhammad",
+        email: "parent.sample@example.test",
+        phone: "+234 800 555 0142",
+      },
+    ],
     tutors: subjects.map((subject, index) => ({
       id: `demo-tutor-${index + 1}`,
-      name: ["Grace Adeyemi", "Daniel Bello", "Mariam Hassan", "Chidi Nwosu"][index],
+      name: ["Grace Adeyemi", "Daniel Bello", "Mariam Hassan", "Chidi Nwosu"][
+        index
+      ],
       subjects: [subject],
     })),
     classes,
@@ -237,66 +260,101 @@ export function createInitialDemoState(now = new Date()) {
 
 export function isValidDemoState(value) {
   const db = value?.db;
-  const isRecord = (item) => item !== null && typeof item === "object" && !Array.isArray(item);
-  const isDate = (item) => typeof item === "string" && Number.isFinite(Date.parse(item));
-  return value?.version === 1
-    && typeof value.tourCompleted === "boolean"
-    && studentIds.includes(value.selectedChildId)
-    && Array.isArray(db?.students)
-    && db.students.length === studentIds.length
-    && db.students.every((student) => isRecord(student)
-      && studentIds.includes(student.id)
-      && student.parentId === parentId
-      && typeof student.name === "string"
-      && Array.isArray(student.subjects)
-      && student.subjects.every((subject) => typeof subject === "string"))
-    && Array.isArray(db?.classes)
-    && db.classes.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-class-")
-      && Number.isInteger(item.week)
-      && typeof item.subject === "string"
-      && isDate(item.start)
-      && Array.isArray(item.studentIds)
-      && item.studentIds.every((id) => studentIds.includes(id)))
-    && Array.isArray(db?.assignments)
-    && db.assignments.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-assignment-")
-      && item.classId?.startsWith("demo-class-")
-      && Number.isInteger(item.week)
-      && typeof item.subject === "string"
-      && isDate(item.deadline))
-    && Array.isArray(db?.submissions)
-    && db.submissions.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-submission-")
-      && item.assignmentId?.startsWith("demo-assignment-")
-      && studentIds.includes(item.studentId))
-    && Array.isArray(db?.testDefs)
-    && db.testDefs.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-testdef-")
-      && typeof item.subject === "string"
-      && isDate(item.deadline))
-    && Array.isArray(db?.mockDefs)
-    && db.mockDefs.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-mockdef-")
-      && isDate(item.date)
-      && isDate(item.deadline))
-    && Array.isArray(db?.tests)
-    && db.tests.every((item) => isRecord(item)
-      && (item.id?.startsWith("demo-test-") || item.id?.startsWith("demo-mock-"))
-      && studentIds.includes(item.studentId)
-      && (item.type !== "mock" || isRecord(item.mock) && isRecord(item.mock.scores)))
-    && Array.isArray(db?.emails)
-    && db.emails.every((item) => isRecord(item)
-      && item.id?.startsWith("demo-email-")
-      && studentIds.includes(item.studentId)
-      && isDate(item.at))
-    && Array.isArray(db?.alerts)
-    && Array.isArray(db?.tutors)
-    && db.settings?.id === "demo-settings"
-    && isDate(db.settings.programmeStart)
-    && isRecord(db.settings.weights)
-    && ["attendance", "assignments", "cbt"].every((key) => Number.isFinite(db.settings.weights[key]))
-    && isRecord(db.settings.partValues)
-    && isRecord(db.attendance)
-    && Object.values(db.attendance).every((item) => isRecord(item) && isRecord(item.marks));
+  const isRecord = (item) =>
+    item !== null && typeof item === "object" && !Array.isArray(item);
+  const isDate = (item) =>
+    typeof item === "string" && Number.isFinite(Date.parse(item));
+  return (
+    value?.version === 1 &&
+    typeof value.tourCompleted === "boolean" &&
+    studentIds.includes(value.selectedChildId) &&
+    Array.isArray(db?.students) &&
+    db.students.length === studentIds.length &&
+    db.students.every(
+      (student) =>
+        isRecord(student) &&
+        studentIds.includes(student.id) &&
+        student.parentId === parentId &&
+        typeof student.name === "string" &&
+        student.plan === plan &&
+        Array.isArray(student.subjects) &&
+        student.subjects.every((subject) => typeof subject === "string"),
+    ) &&
+    Array.isArray(db?.classes) &&
+    db.classes.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-class-") &&
+        Number.isInteger(item.week) &&
+        typeof item.subject === "string" &&
+        isDate(item.start) &&
+        Array.isArray(item.studentIds) &&
+        item.studentIds.every((id) => studentIds.includes(id)),
+    ) &&
+    Array.isArray(db?.assignments) &&
+    db.assignments.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-assignment-") &&
+        item.classId?.startsWith("demo-class-") &&
+        Number.isInteger(item.week) &&
+        typeof item.subject === "string" &&
+        isDate(item.deadline),
+    ) &&
+    Array.isArray(db?.submissions) &&
+    db.submissions.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-submission-") &&
+        item.assignmentId?.startsWith("demo-assignment-") &&
+        studentIds.includes(item.studentId),
+    ) &&
+    Array.isArray(db?.testDefs) &&
+    db.testDefs.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-testdef-") &&
+        typeof item.subject === "string" &&
+        isDate(item.deadline),
+    ) &&
+    Array.isArray(db?.mockDefs) &&
+    db.mockDefs.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-mockdef-") &&
+        isDate(item.date) &&
+        isDate(item.deadline),
+    ) &&
+    Array.isArray(db?.tests) &&
+    db.tests.every(
+      (item) =>
+        isRecord(item) &&
+        (item.id?.startsWith("demo-test-") ||
+          item.id?.startsWith("demo-mock-")) &&
+        studentIds.includes(item.studentId) &&
+        (item.type !== "mock" ||
+          (isRecord(item.mock) && isRecord(item.mock.scores))),
+    ) &&
+    Array.isArray(db?.emails) &&
+    db.emails.every(
+      (item) =>
+        isRecord(item) &&
+        item.id?.startsWith("demo-email-") &&
+        studentIds.includes(item.studentId) &&
+        isDate(item.at),
+    ) &&
+    Array.isArray(db?.alerts) &&
+    Array.isArray(db?.tutors) &&
+    db.settings?.id === "demo-settings" &&
+    isDate(db.settings.programmeStart) &&
+    isRecord(db.settings.weights) &&
+    ["attendance", "assignments", "cbt"].every((key) =>
+      Number.isFinite(db.settings.weights[key]),
+    ) &&
+    isRecord(db.settings.partValues) &&
+    isRecord(db.attendance) &&
+    Object.values(db.attendance).every(
+      (item) => isRecord(item) && isRecord(item.marks),
+    )
+  );
 }

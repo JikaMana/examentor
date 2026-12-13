@@ -16,6 +16,7 @@ import { router as workRouter } from "./routes/work.js";
 import { startScheduler, runJobs } from "./services/jobs.js";
 import { storageProvider } from "./lib/storage.js";
 import { emailProvider } from "./lib/email.js";
+import { ensureStudentPayments } from "./services/finance.js";
 
 // A background library failing must never take the API down.
 process.on("unhandledRejection", (e) =>
@@ -143,6 +144,7 @@ app.use((err, _req, res, _next) => {
 
 await connectDb();
 await bootstrapFirstRun();
+await ensureStudentPayments();
 app.listen(config.port, "0.0.0.0", () => {
   console.log(
     `ExaMentor API on port ${config.port} | storage: ${storageProvider} | email: ${emailProvider}`,

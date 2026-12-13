@@ -11,10 +11,12 @@ export default function StudentRegister() {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     parentName: "",
     parentEmail: "",
     parentPhone: "",
     subjects: [],
+    plan: "Full JAMB Package",
   });
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -27,8 +29,8 @@ export default function StudentRegister() {
         setForm((current) => ({
           ...current,
           subjects: data.subjects.includes("English")
-            ? ["English"]
-            : data.subjects.slice(0, 1),
+            ? ["English", ...data.subjects.filter((subject) => subject !== "English").slice(0, 3)]
+            : data.subjects.slice(0, 4),
         }));
       })
       .catch((e) => setError(e.message));
@@ -102,6 +104,14 @@ export default function StudentRegister() {
                 required
               />
             </Field>
+            <Field label="Your phone">
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={set("phone")}
+                autoComplete="tel"
+              />
+            </Field>
             <div className="form-grid">
               <Field label="Parent or guardian name">
                 <input
@@ -131,8 +141,16 @@ export default function StudentRegister() {
               />
             </Field>
             <Field
+              label="Plan"
+              hint={form.plan === "Full JAMB Package" ? "Includes English, three other subjects, and CBT activation." : "Custom plans are priced by subject count."}>
+              <select value={form.plan} onChange={set("plan")}>
+                <option>Full JAMB Package</option>
+                <option>Custom</option>
+              </select>
+            </Field>
+            <Field
               label="JAMB subjects"
-              hint="Choose English and your other selected subjects.">
+              hint={form.plan === "Full JAMB Package" ? "Choose English and exactly three other subjects." : "Choose the subjects for your plan."}>
               {subjects.length ? (
                 <SubjectChips
                   options={subjects}
@@ -155,7 +173,7 @@ export default function StudentRegister() {
             <Btn
               type="submit"
               busy={busy}
-              disabled={!subjects.length || !form.subjects.length}>
+              disabled={!subjects.length || !form.subjects.length || (form.plan === "Full JAMB Package" && (form.subjects.length !== 4 || !form.subjects.includes("English")))}>
               Send registration request
             </Btn>
             <p className="small">

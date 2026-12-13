@@ -1,8 +1,9 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { config } from "./config.js";
-import { Settings, User } from "./models.js";
+import { Class, Settings, Student, SubjectClass, User } from "./models.js";
 import { startOfWeek } from "./lib/dates.js";
+import { currentBillingPeriod } from "./lib/billing.js";
 
 export async function connectDb() {
   mongoose.set("strictQuery", true);
@@ -43,6 +44,65 @@ export async function bootstrapFirstRun() {
     console.log(
       "Created default settings (programme starts this Monday). Change it in Settings if needed.",
     );
+  }
+  const settings = await Settings.findOne({ key: "main" });
+  if (!settings.billingStart) {
+    settings.billingStart = currentBillingPeriod();
+    await settings.save();
+  }
+  const slots = (settings.subjectSchedules || []).flatMap(({ subject }) =>
+    ["class1", "class2"].map((slot) => ({
+      updateOne: {
+        filter: { subject, slot },
+        update: { $setOnInsert: { studentIds: [] } },
+        upsert: true,
+      },
+    })),
+  );
+  if (slots.length) await SubjectClass.bulkWrite(slots, { ordered: false });
+  await Class.updateMany(
+    { slot: { $exists: false } },
+    { $set: { slot: "class1" } },
+  );
+  if (!settings.classEnrollmentMigrated) {
+    const activeStudents = await Student.find({
+      active: true,
+      registrationStatus: { $ne: "pending" },
+    }).select("_id");
+    const activeIds = new Set(activeStudents.map((student) => String(student._id)));
+    const classes = await Class.find({ studentIds: { $ne: [] } }).select(
+      "subject studentIds",
+    );
+    const bySubject = new Map();
+    for (const cls of classes) {
+      const ids = bySubject.get(cls.subject) || new Set();
+      cls.studentIds
+        .filter((id) => activeIds.has(id))
+        .forEach((id) => ids.add(id));
+      bySubject.set(cls.subject, ids);
+    }
+    for (const [subject, ids] of bySubject) {
+      const enrolled = [...ids];
+      if (enrolled.length > 20)
+        console.warn(
+          `${subject} has ${enrolled.length} existing students; two 10-seat slots cover only 20. Existing class rosters were preserved; review student class slots in Admin > Students.`,
+        );
+      await Promise.all(
+        ["class1", "class2"].map((slot, index) =>
+          SubjectClass.updateOne(
+            { subject, slot },
+            {
+              $set: {
+                studentIds: enrolled.slice(index * 10, (index + 1) * 10),
+              },
+            },
+            { upsert: true },
+          ),
+        ),
+      );
+    }
+    settings.classEnrollmentMigrated = true;
+    await settings.save();
   }
   const hasAdmin = await User.exists({ role: "admin" });
   if (!hasAdmin) {

@@ -56,6 +56,7 @@ export const Student = mongoose.model(
     {
       name: { type: String, required: true },
       email: { type: String, required: true, lowercase: true, trim: true },
+      phone: { type: String, default: "" },
       parentId: { type: String, required: true, index: true },
       subjects: [String],
       plan: { type: String, default: "Full JAMB Package" },
@@ -94,6 +95,10 @@ export const Tutor = mongoose.model(
     {
       name: { type: String, required: true },
       email: { type: String, required: true, lowercase: true, trim: true },
+      phone: { type: String, default: "" },
+      bankName: { type: String, default: "" },
+      accountNumber: { type: String, default: "" },
+      accountName: { type: String, default: "" },
       subjects: [String],
       active: { type: Boolean, default: true },
     },
@@ -101,11 +106,41 @@ export const Tutor = mongoose.model(
   ),
 );
 
+export const StudentPayment = mongoose.model(
+  "StudentPayment",
+  S(
+    {
+      studentId: { type: String, required: true, index: true },
+      period: { type: String, required: true },
+      amount: { type: Number, required: true, min: 0 },
+      status: { type: String, enum: ["paid", "unpaid"], default: "unpaid" },
+      paidAt: Date,
+      updatedBy: String,
+    },
+    { timestamps: true },
+  ),
+);
+StudentPayment.schema.index({ studentId: 1, period: 1 }, { unique: true });
+
+export const SubjectClass = mongoose.model(
+  "SubjectClass",
+  S(
+    {
+      subject: { type: String, required: true },
+      slot: { type: String, enum: ["class1", "class2"], required: true },
+      studentIds: { type: [String], default: [] },
+    },
+    { timestamps: true },
+  ),
+);
+SubjectClass.schema.index({ subject: 1, slot: 1 }, { unique: true });
+
 export const Class = mongoose.model(
   "Class",
   S({
     week: { type: Number, required: true, index: true },
     subject: { type: String, required: true },
+    slot: { type: String, enum: ["class1", "class2"], default: "class1" },
     tutorId: { type: String, required: true, index: true },
     start: { type: Date, required: true },
     durationMin: { type: Number, default: 90 },
@@ -216,6 +251,7 @@ export const EmailLog = mongoose.model(
     kind: { type: String, required: true },
     studentId: String,
     ref: Number,
+    period: String,
     to: String,
     subject: String,
     at: { type: Date, default: Date.now },
@@ -264,6 +300,8 @@ export const Settings = mongoose.model(
       "2/3": { type: Number, default: 75 },
     },
     assignmentDeadlineHours: { type: Number, default: 24 },
+    billingStart: { type: String },
+    classEnrollmentMigrated: { type: Boolean, default: false },
     subjects: {
       type: [String],
       default: [
@@ -275,6 +313,29 @@ export const Settings = mongoose.model(
         "Economics",
         "Government",
         "Literature in English",
+      ],
+    },
+    subjectSchedules: {
+      type: [
+        new Schema(
+          {
+            subject: { type: String, required: true },
+            class1: { type: String, default: "" },
+            class2: { type: String, default: "" },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [
+        { subject: "Mathematics", class1: "Monday, 5:30 PM to 6:30 PM", class2: "Friday, 5:00 PM to 6:30 PM" },
+        { subject: "Further Mathematics", class1: "Saturday, 9:00 AM to 10:30 AM", class2: "Tuesday, 5:30 PM to 6:30 PM" },
+        { subject: "Literature in English", class1: "Saturday, 9:00 AM to 10:30 AM", class2: "Tuesday, 5:30 PM to 6:30 PM" },
+        { subject: "English", class1: "Saturday, 11:30 AM to 1:00 PM", class2: "No weekday class. Two online tests a week" },
+        { subject: "Biology", class1: "Saturday, 2:00 PM to 3:30 PM", class2: "Tuesday, 7:30 PM to 8:30 PM" },
+        { subject: "Chemistry", class1: "Sunday, 2:00 PM to 3:30 PM", class2: "Thursday, 5:30 PM to 6:30 PM" },
+        { subject: "Government", class1: "Sunday, 2:00 PM to 3:30 PM", class2: "Thursday, 5:30 PM to 6:30 PM" },
+        { subject: "Physics", class1: "Sunday, 4:30 PM to 6:00 PM", class2: "Wednesday, 5:30 PM to 6:30 PM" },
+        { subject: "Economics", class1: "Sunday, 4:30 PM to 6:00 PM", class2: "Wednesday, 5:30 PM to 6:30 PM" },
       ],
     },
   }),

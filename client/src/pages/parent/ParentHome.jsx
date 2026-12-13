@@ -4,7 +4,7 @@ import { useChild } from '../../components/useChild'
 import { ChildPicker } from '../../components/ChildPicker'
 import { Badge, Dial, Empty, PageHead, Panel, Pct } from '../../components/ui'
 import { attLabel, weekInfo } from '../../lib/scoring'
-import { fmtDate, fmtTime, isToday, until, weekOf } from '../../lib/dates'
+import { fmtDate, fmtTime, isToday, until, weekLabel, weekOf } from '../../lib/dates'
 
 export default function ParentHome() {
   const { db, now, user, isDemo } = useStore()
@@ -39,7 +39,7 @@ export default function ParentHome() {
 
       <div className="stack lg">
         <div className="hero" data-demo-tour="overview">
-          <Dial value={w.score} label={`week ${week} so far`} />
+          <Dial value={w.score} label="This week so far" />
           <div className="stack" style={{ gap: 8 }}>
             <div>
               <h2>{child.name}</h2>
@@ -51,7 +51,7 @@ export default function ParentHome() {
             <p className="muted small">The score updates as classes are marked and work is graded. The full report is sent when the week is complete.</p>
             <div className="row" style={{ marginTop: 4 }}>
               <Link className="btn" to={isDemo ? '/demo/reports' : '/parent/reports'}>Open reports</Link>
-              {lastReady && <span className="muted small">Last report: week {lastReady.week}, {lastReady.score ?? '–'}%</span>}
+              {lastReady && <span className="muted small">Last report: {weekLabel(lastReady.week, week)}, {lastReady.score ?? '–'}%</span>}
             </div>
           </div>
         </div>

@@ -15,6 +15,12 @@ export const anchor = (programmeStart) => startOfWeek(new Date(new Date(programm
 export const weekOf = (date, programmeStart) =>
   Math.round((startOfWeek(date) - anchor(programmeStart)) / (7 * DAY)) + 1
 
+export const weekLabel = (week, currentWeek) =>
+  week === currentWeek ? 'This week' : `Week ${week}`
+
+export const weekTitle = (title, week, currentWeek) =>
+  title.replace(new RegExp(`\\bWeek ${week}\\b`, 'i'), weekLabel(week, currentWeek))
+
 export const weekStart = (week, programmeStart) => {
   const x = anchor(programmeStart)
   x.setDate(x.getDate() + (week - 1) * 7)

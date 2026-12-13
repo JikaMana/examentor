@@ -44,6 +44,11 @@ export const config = {
       process.env.ADMIN_EMAIL ||
       ""
     ).toLowerCase(),
+    business: (
+      process.env.BURHAN_TUTORS_EMAIL ||
+      process.env.ADMIN_EMAIL ||
+      ""
+    ).toLowerCase(),
   },
   cronSecret: process.env.CRON_SECRET || "",
   anthropic: {

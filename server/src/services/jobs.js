@@ -6,20 +6,112 @@ import {
   adminDigestEmail,
   attendanceReminderEmail,
   reminderEmail,
+  paymentRenewalEmail,
+  tutorPayoutEmail,
 } from "../lib/templates.js";
 import { fmtDateTime } from "../lib/dates.js";
 import { buildDataset } from "./dataset.js";
 import { dispatchDueReports } from "./reports.js";
+import {
+  billingDateParts,
+  BILLING_TIME_ZONE,
+  currentBillingPeriod,
+} from "../lib/billing.js";
+import { ensureStudentPayments, getFinanceData } from "./finance.js";
 
 const once = async (key) => {
   try {
     await Reminder.create({ key });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error.code === 11000) return false;
+    throw error;
   }
 };
-const day = (d = new Date()) => d.toISOString().slice(0, 10);
+const day = (date = new Date()) => {
+  const { year, month, day: dayOfMonth } = billingDateParts(date);
+  return `${year}-${month}-${dayOfMonth}`;
+};
+let businessEmailWarningShown = false;
+
+async function sendBusinessEmail(key, period, message) {
+  if (!config.email.business) {
+    if (!businessEmailWarningShown) {
+      console.warn("Set BURHAN_TUTORS_EMAIL or ADMIN_EMAIL to send finance emails.");
+      businessEmailWarningShown = true;
+    }
+    return false;
+  }
+  if (!(await once(key))) return false;
+  const result = await sendEmail({
+    to: config.email.business,
+    ...message,
+    kind: "business-finance",
+    period,
+  });
+  if (result.status === "failed") {
+    await Reminder.deleteOne({ key });
+    return false;
+  }
+  return true;
+}
+
+async function financeNotifications(now = new Date()) {
+  const period = currentBillingPeriod(now);
+  const { month, day: dayOfMonth } = billingDateParts(now);
+  const isPayoutDay =
+    dayOfMonth === "30" ||
+    (month === "02" &&
+      Number(dayOfMonth) === new Date(
+        Date.UTC(Number(period.slice(0, 4)), 2, 0),
+      ).getUTCDate());
+  const isRenewalDay = dayOfMonth === "04";
+  if (!isPayoutDay && !isRenewalDay) return { payouts: 0, renewals: 0 };
+
+  const data = await getFinanceData(period);
+  let payouts = 0;
+  let renewals = 0;
+  if (isPayoutDay) {
+    const tutors = data.tutors
+      .flatMap((tutor) =>
+        tutor.payRows.map((row) => ({
+          name: tutor.name,
+          bankName: tutor.bankName,
+          accountNumber: tutor.accountNumber,
+          accountName: tutor.accountName,
+          ...row,
+        })),
+      );
+    if (
+      await sendBusinessEmail(
+        `tutor-payout:${period}`,
+        period,
+        tutorPayoutEmail({
+          period,
+          tutors,
+          total: data.summary.totalTutorPay,
+        }),
+      )
+    )
+      payouts = 1;
+  }
+  if (isRenewalDay) {
+    const students = data.students.filter((student) => student.eligible);
+    if (
+      await sendBusinessEmail(
+        `student-renewal:${period}`,
+        period,
+        paymentRenewalEmail({
+          period,
+          students,
+          total: data.summary.totalFeesExpected,
+        }),
+      )
+    )
+      renewals = 1;
+  }
+  return { payouts, renewals };
+}
 
 async function deadlineReminders(db) {
   const now = new Date();
@@ -127,24 +219,30 @@ export async function runJobs() {
   if (running) return { skipped: true };
   running = true;
   try {
+    await ensureStudentPayments();
     const db = await buildDataset({ role: "admin" });
     const reports = await dispatchDueReports();
     const deadlines = await deadlineReminders(db);
     const attendance = await attendanceReminders(db);
-    return { reports, deadlines, attendance };
+    const finance = await financeNotifications();
+    return { reports, deadlines, attendance, ...finance };
   } finally {
     running = false;
   }
 }
 
 export function startScheduler() {
-  cron.schedule("*/15 * * * *", () =>
+  cron.schedule(
+    "*/15 * * * *",
+    () =>
     runJobs()
       .then(
         (r) =>
-          (r.reports || r.deadlines || r.attendance) && console.log("Jobs:", r),
+          (r.reports || r.deadlines || r.attendance || r.payouts || r.renewals) &&
+          console.log("Jobs:", r),
       )
       .catch((e) => console.error("Job error:", e)),
+    { timezone: BILLING_TIME_ZONE },
   );
   console.log("Scheduler started (every 15 minutes)");
 }
